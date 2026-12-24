@@ -67,6 +67,8 @@ function getDb(): DatabaseSync {
       budget_range TEXT NOT NULL,
       requirements TEXT NOT NULL,
       status TEXT DEFAULT 'new',
+      admin_reply TEXT,
+      replied_at TEXT,
       created_at TEXT NOT NULL
     );
 
@@ -82,6 +84,13 @@ function getDb(): DatabaseSync {
       created_at TEXT NOT NULL
     );
   `);
+
+  try {
+    db.exec("ALTER TABLE inquiries ADD COLUMN admin_reply TEXT;");
+  } catch {}
+  try {
+    db.exec("ALTER TABLE inquiries ADD COLUMN replied_at TEXT;");
+  } catch {}
 
   seedInitialData(db);
   dbInstance = db;
@@ -581,7 +590,58 @@ export function listInquiries(): Inquiry[] {
     budget_range: String(r.budget_range),
     requirements: String(r.requirements),
     status: String(r.status) as Inquiry["status"],
+    admin_reply: r.admin_reply ? String(r.admin_reply) : null,
+    replied_at: r.replied_at ? String(r.replied_at) : null,
     created_at: String(r.created_at),
+  }));
+}
+
+export function replyToInquiry(id: string, replyMessage: string): Inquiry | null {
+  const db = getDb();
+  const existing = db
+    .prepare("SELECT * FROM inquiries WHERE id = ?")
+    .get(id) as Record<string, unknown> | undefined;
+  if (!existing) return null;
+  const repliedAt = new Date().toISOString();
+  db.prepare(
+    "UPDATE inquiries SET admin_reply = ?, replied_at = ?, status = 'contacted' WHERE id = ?"
+  ).run(replyMessage, repliedAt, id);
+  const updated = db
+    .prepare("SELECT * FROM inquiries WHERE id = ?")
+    .get(id) as Record<string, unknown>;
+  return {
+    id: String(updated.id),
+    name: String(updated.name),
+    email: String(updated.email),
+    whatsapp: String(updated.whatsapp),
+    business_name: String(updated.business_name),
+    website_type: String(updated.website_type),
+    budget_range: String(updated.budget_range),
+    requirements: String(updated.requirements),
+    status: String(updated.status) as Inquiry["status"],
+    admin_reply: updated.admin_reply ? String(updated.admin_reply) : null,
+    replied_at: updated.replied_at ? String(updated.replied_at) : null,
+    created_at: String(updated.created_at),
+  };
+}
+
+export function listClientNotificationsByEmail(email: string): {
+  id: string;
+  website_type: string;
+  admin_reply: string;
+  replied_at: string;
+}[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      "SELECT id, website_type, admin_reply, replied_at FROM inquiries WHERE LOWER(email) = LOWER(?) AND admin_reply IS NOT NULL ORDER BY replied_at DESC"
+    )
+    .all(email.trim()) as Record<string, unknown>[];
+  return rows.map((r) => ({
+    id: String(r.id),
+    website_type: String(r.website_type),
+    admin_reply: String(r.admin_reply),
+    replied_at: String(r.replied_at),
   }));
 }
 
