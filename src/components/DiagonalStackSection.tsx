@@ -101,16 +101,6 @@ export function DiagonalStackSection({
                           {project.name}
                         </div>
                       </div>
-                      <a
-                        href={project.live_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-8 h-8 rounded-full bg-[#2563EB] flex items-center justify-center hover:bg-white hover:text-[#111216] transition"
-                        title={`Open ${project.name}`}
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
                     </div>
                   </motion.div>
                 );
@@ -127,12 +117,10 @@ export function DiagonalStackSection({
                   className="absolute -bottom-6 z-50 flex items-center gap-2.5"
                 >
                   <a
-                    href={pulledProjects[0].live_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="#demos"
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#111216] text-white text-xs font-semibold hover:bg-[#2563EB] transition shadow-lg"
                   >
-                    Open Live Website <ExternalLink className="w-3.5 h-3.5" />
+                    Open in Demo Container <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                   <button
                     type="button"
