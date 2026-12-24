@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 625" width="1000" height="625">
+  <rect width="1000" height="625" fill="#FFFFFF"/>
+  <g stroke="#09090B" stroke-opacity="0.05" stroke-width="1">
+    <line x1="0" y1="90" x2="1000" y2="90"/>
+    <line x1="60" y1="0" x2="60" y2="625"/>
+    <line x1="485" y1="90" x2="485" y2="625"/>
+  </g>
+  <text x="60" y="54" fill="#09090B" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="17" letter-spacing="2.5">APEX KINETIC</text>
+  <g font-family="monospace" font-size="11" fill="#09090B" opacity="0.65">
+    <text x="540" y="52">TRAINING</text>
+    <text x="650" y="52">RECOVERY</text>
+    <text x="760" y="52">CLUBS</text>
+  </g>
+  <rect x="855" y="30" width="100" height="34" rx="17" fill="#09090B"/>
+  <text x="905" y="51" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="700" font-size="10.5">JOIN NOW</text>
+
+  <rect x="60" y="155" width="10" height="10" rx="5" fill="#0066FF"/>
+  <text x="80" y="164" fill="#0066FF" font-family="monospace" font-weight="700" font-size="11.5" letter-spacing="2">PERFORMANCE CLUB · BIOMETRIC TRAINING</text>
+  <text x="60" y="255" fill="#09090B" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="60" letter-spacing="-2">ENGINEER</text>
+  <text x="60" y="322" fill="#09090B" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="60" letter-spacing="-2">YOUR PEAK.</text>
+
+  <rect x="60" y="368" width="225" height="54" rx="27" fill="#0066FF"/>
+  <text x="172" y="400" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="700" font-size="13" letter-spacing="1">START TRIAL</text>
+
+  <g transform="translate(60, 485)">
+    
+      <g transform="translate(0, 0)">
+        <text x="0" y="24" fill="#09090B" font-family="system-ui, sans-serif" font-weight="800" font-size="22">24/7</text>
+        <text x="0" y="45" fill="#09090B" opacity="0.5" font-family="monospace" font-size="10" letter-spacing="1.5">CLUB ACCESS</text>
+      </g>
+      <g transform="translate(140, 0)">
+        <text x="0" y="24" fill="#09090B" font-family="system-ui, sans-serif" font-weight="800" font-size="22">40+</text>
+        <text x="0" y="45" fill="#09090B" opacity="0.5" font-family="monospace" font-size="10" letter-spacing="1.5">ELITE COACHES</text>
+      </g>
+      <g transform="translate(280, 0)">
+        <text x="0" y="24" fill="#09090B" font-family="system-ui, sans-serif" font-weight="800" font-size="22">CRYO + LAB</text>
+        <text x="0" y="45" fill="#09090B" opacity="0.5" font-family="monospace" font-size="10" letter-spacing="1.5">RECOVERY</text>
+      </g>
+  </g>
+  <g transform="translate(520, 160)">
+      <rect x="0" y="0" width="420" height="330" rx="22" fill="#09090B"/>
+      <path d="M40 245 L110 185 L170 210 L250 110 L320 140 L380 65" fill="none" stroke="#0066FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="250" cy="110" r="8" fill="#FFFFFF" stroke="#0066FF" stroke-width="4"/>
+      <circle cx="380" cy="65" r="8" fill="#FFFFFF" stroke="#0066FF" stroke-width="4"/>
+      <text x="32" y="46" fill="#A1A1AA" font-family="monospace" font-size="11" letter-spacing="2">VO2 MAX TELEMETRY · LIVE</text>
+      <rect x="32" y="268" width="160" height="34" rx="17" fill="#18181B" stroke="#27272A"/>
+      <text x="52" y="290" fill="#FFFFFF" font-family="monospace" font-size="12">ZONE 4 · 174 BPM</text>
+    </g>
+</svg>
