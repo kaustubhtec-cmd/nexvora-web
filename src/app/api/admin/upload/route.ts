@@ -31,6 +31,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const maxBytes = kind === "video" ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      return NextResponse.json(
+        { error: `File too large. Max ${kind === "video" ? "50MB" : "10MB"}.` },
+        { status: 413 }
+      );
+    }
+
+    const mime = (file.type || "").toLowerCase();
+    if (kind === "video" && mime && !mime.startsWith("video/")) {
+      return NextResponse.json({ error: "Invalid video MIME type" }, { status: 400 });
+    }
+    if (kind !== "video" && mime && (!mime.startsWith("image/") || mime.includes("svg"))) {
+      return NextResponse.json({ error: "Invalid image MIME type" }, { status: 400 });
+    }
+
     const uploadsDir = process.env.VERCEL
       ? path.join("/tmp", "nexvora-uploads")
       : path.join(process.cwd(), "public", "uploads");
