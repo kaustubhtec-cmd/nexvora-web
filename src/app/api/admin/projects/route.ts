@@ -32,6 +32,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!/^https?:\/\//i.test(live_url)) {
+      return NextResponse.json(
+        { error: "Live URL must start with https:// or http://" },
+        { status: 400 }
+      );
+    }
+
     const project = createProject({
       name,
       category,
