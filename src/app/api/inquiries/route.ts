@@ -75,6 +75,33 @@ export async function POST(req: NextRequest) {
       requirements: requirements || "No additional notes provided.",
     });
 
+    // Forward customer inquiry directly to owner's Gmail (kaustubh.dev05@gmail.com)
+    // so leads are never lost even on ephemeral serverless cold starts.
+    const ownerEmail = process.env.ADMIN_EMAIL || "kaustubh.dev05@gmail.com";
+    try {
+      await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(ownerEmail)}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          _subject: `New NEXVORA Web Inquiry: ${name} (${website_type})`,
+          _replyto: email,
+          _template: "table",
+          Name: name,
+          Email: email,
+          Business: inquiry.business_name,
+          Website_Type: website_type,
+          Budget_Package: inquiry.budget_range,
+          Requirements: inquiry.requirements,
+          Submitted_At: inquiry.created_at,
+        }),
+      });
+    } catch (mailErr) {
+      console.error("Email forwarding notice:", mailErr);
+    }
+
     return NextResponse.json({ inquiry }, { status: 201 });
   } catch (err) {
     console.error("Inquiry submission error:", err);
