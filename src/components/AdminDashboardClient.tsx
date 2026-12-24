@@ -504,79 +504,14 @@ export function AdminDashboardClient({
             ) : (
               <div className="space-y-4">
                 {inquiries.map((inq) => (
-                  <div
+                  <InquiryAdminCard
                     key={inq.id}
-                    className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
-                  >
-                    <div className="space-y-2 max-w-2xl">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display font-bold text-lg">
-                          {inq.name}
-                        </span>
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
-                          {inq.business_name}
-                        </span>
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0066FF] font-semibold">
-                          {inq.website_type}
-                        </span>
-                        <span className="text-xs font-mono text-slate-500">
-                          Budget: {inq.budget_range}
-                        </span>
-                      </div>
-                      <p className="text-sm text-slate-600 leading-relaxed">
-                        {inq.requirements}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 font-mono">
-                        <span>{inq.email}</span>
-                        <span>WhatsApp: {inq.whatsapp}</span>
-                        <span>{new Date(inq.created_at).toLocaleString()}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <select
-                        value={inq.status}
-                        onChange={async (e) => {
-                          await fetch(`/api/inquiries/${inq.id}`, {
-                            method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ status: e.target.value }),
-                          });
-                          fetchAll();
-                          notify("Inquiry status updated");
-                        }}
-                        className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50"
-                      >
-                        <option value="new">New</option>
-                        <option value="contacted">Contacted</option>
-                        <option value="in_progress">In Progress</option>
-                        <option value="closed">Closed</option>
-                      </select>
-
-                      <a
-                        href={`mailto:${inq.email}?subject=${encodeURIComponent(
-                          `Re: Your ${inq.website_type} Inquiry — NEXVORA Web`
-                        )}`}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0066FF] text-white text-xs font-semibold hover:bg-[#0A0C10]"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        Reply Email
-                      </a>
-
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!confirm("Delete this inquiry?")) return;
-                          await fetch(`/api/inquiries/${inq.id}`, { method: "DELETE" });
-                          fetchAll();
-                          notify("Inquiry deleted");
-                        }}
-                        className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
+                    inq={inq}
+                    onUpdated={(msg) => {
+                      fetchAll();
+                      notify(msg);
+                    }}
+                  />
                 ))}
               </div>
             )}
@@ -612,6 +547,135 @@ export function AdminDashboardClient({
           }}
         />
       )}
+    </div>
+  );
+}
+
+function InquiryAdminCard({
+  inq,
+  onUpdated,
+}: {
+  inq: Inquiry;
+  onUpdated: (msg: string) => void;
+}) {
+  const [replyText, setReplyText] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const handleSendReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!replyText.trim()) return;
+    setSending(true);
+    try {
+      const res = await fetch(`/api/inquiries/${inq.id}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: replyText }),
+      });
+      if (!res.ok) throw new Error("Failed to send reply");
+      setReplyText("");
+      onUpdated(`Reply sent to ${inq.name} (Website Notification + Email)`);
+    } catch {
+      alert("Could not send reply. Please try again.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display font-bold text-lg">{inq.name}</span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
+              {inq.business_name}
+            </span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0066FF] font-semibold">
+              {inq.website_type}
+            </span>
+            <span className="text-xs font-mono text-slate-500">
+              Budget: {inq.budget_range}
+            </span>
+          </div>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            {inq.requirements}
+          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 font-mono">
+            <span>{inq.email}</span>
+            <span>{new Date(inq.created_at).toLocaleString()}</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={inq.status}
+            onChange={async (e) => {
+              await fetch(`/api/inquiries/${inq.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: e.target.value }),
+              });
+              onUpdated("Inquiry status updated");
+            }}
+            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50"
+          >
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="in_progress">In Progress</option>
+            <option value="closed">Closed</option>
+          </select>
+
+          <a
+            href={`mailto:${inq.email}?subject=${encodeURIComponent(
+              `Re: Your ${inq.website_type} Inquiry — NEXVORA Web`
+            )}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-[#0A0C10] text-xs font-semibold hover:border-[#0066FF]"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-[#0066FF]" />
+            Open Mail App
+          </a>
+
+          <button
+            type="button"
+            onClick={async () => {
+              if (!confirm("Delete this inquiry?")) return;
+              await fetch(`/api/inquiries/${inq.id}`, { method: "DELETE" });
+              onUpdated("Inquiry deleted");
+            }}
+            className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Previous Admin Reply Preview */}
+      {inq.admin_reply && (
+        <div className="rounded-xl bg-blue-50/70 border border-blue-200/70 p-3.5 text-xs text-slate-700">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#0066FF] font-semibold mb-1">
+            Sent Reply · {inq.replied_at ? new Date(inq.replied_at).toLocaleString() : ""}
+          </div>
+          {inq.admin_reply}
+        </div>
+      )}
+
+      {/* Send Website Notification + Email Reply Box */}
+      <form onSubmit={handleSendReply} className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-slate-100">
+        <input
+          type="text"
+          value={replyText}
+          onChange={(e) => setReplyText(e.target.value)}
+          placeholder={`Write a message to ${inq.name} (sends live website notification + email)...`}
+          className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0066FF]"
+        />
+        <button
+          type="submit"
+          disabled={sending || !replyText.trim()}
+          className="px-5 py-2.5 rounded-full bg-[#0066FF] text-white text-xs font-semibold hover:bg-[#0A0C10] disabled:opacity-50 transition shrink-0"
+        >
+          {sending ? "Sending..." : "Send Notification & Email"}
+        </button>
+      </form>
     </div>
   );
 }
