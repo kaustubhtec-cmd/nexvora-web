@@ -11,7 +11,6 @@ import { ServicesSection } from "./ServicesSection";
 import { PricingSection } from "./PricingSection";
 import { ContactSection } from "./ContactSection";
 import { Footer } from "./Footer";
-import { ClientNotificationBell } from "./ClientNotificationBell";
 
 interface AgencyExperienceProps {
   initialProjects: Project[];
@@ -94,7 +93,6 @@ export function AgencyExperience({
         />
       </main>
       <Footer settings={initialSettings} />
-      <ClientNotificationBell />
     </div>
   );
 }
