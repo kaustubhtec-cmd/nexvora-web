@@ -986,9 +986,34 @@ function SettingsEditor({
 }) {
   const [form, setForm] = useState(settings);
   const [saving, setSaving] = useState(false);
+  const [newPass, setNewPass] = useState("");
+  const [passMsg, setPassMsg] = useState<string | null>(null);
+  const [savingPass, setSavingPass] = useState(false);
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPass(true);
+    setPassMsg(null);
+    try {
+      const res = await fetch("/api/admin/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword: newPass }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update passcode");
+      setNewPass("");
+      setPassMsg("Passcode updated successfully!");
+    } catch (err) {
+      setPassMsg(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setSavingPass(false);
+    }
+  };
 
   return (
-    <div className="max-w-2xl rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 space-y-5">
+    <div className="space-y-6 max-w-2xl">
+    <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 space-y-5">
       <div>
         <h2 className="font-display text-2xl font-bold">
           Contact &amp; Social Information
@@ -1035,6 +1060,42 @@ function SettingsEditor({
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         Save Contact Settings
       </button>
+    </div>
+
+    <form
+      onSubmit={handlePasswordChange}
+      className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 space-y-4"
+    >
+      <div>
+        <h3 className="font-display text-xl font-bold">
+          Change Admin Security Passcode
+        </h3>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Only <span className="font-mono text-[#0066FF]">kaustubh.dev05@gmail.com</span> is allowed to log in.
+        </p>
+      </div>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <input
+          type="password"
+          required
+          minLength={8}
+          value={newPass}
+          onChange={(e) => setNewPass(e.target.value)}
+          placeholder="Enter new passcode (min 8 characters)"
+          className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm"
+        />
+        <button
+          type="submit"
+          disabled={savingPass}
+          className="px-6 py-2.5 rounded-full bg-[#0066FF] text-white text-xs font-semibold hover:bg-[#0A0C10] transition"
+        >
+          {savingPass ? "Updating..." : "Update Passcode"}
+        </button>
+      </div>
+      {passMsg && (
+        <p className="text-xs font-medium text-emerald-700">{passMsg}</p>
+      )}
+    </form>
     </div>
   );
 }

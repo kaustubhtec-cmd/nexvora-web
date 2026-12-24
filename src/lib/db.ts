@@ -95,7 +95,7 @@ function seedInitialData(db: DatabaseSync) {
 
   if (adminCount.count === 0) {
     const username = process.env.ADMIN_USERNAME || "admin";
-    const password = process.env.ADMIN_PASSWORD || "nexvora2026";
+    const password = process.env.ADMIN_PASSWORD || "Nexvora@2026#K";
     db.prepare(
       "INSERT INTO admin_users (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)"
     ).run(
@@ -646,4 +646,12 @@ export function findAdminByUsername(username: string): {
     | { id: string; username: string; password_hash: string }
     | undefined;
   return row || null;
+}
+
+export function updateAdminPassword(newPassword: string): void {
+  const db = getDb();
+  const hash = hashPassword(newPassword);
+  db.prepare("UPDATE admin_users SET password_hash = ? WHERE username = 'admin'").run(
+    hash
+  );
 }
