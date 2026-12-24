@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { Github, Instagram, Linkedin, Twitter, Mail, Lock, ArrowUpRight } from "lucide-react";
+import { Github, Instagram, Linkedin, Twitter, Mail, ArrowUpRight } from "lucide-react";
 import type { SiteSettings } from "@/lib/types";
 
 interface FooterProps {
@@ -77,18 +76,9 @@ export function Footer({ settings }: FooterProps) {
 
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>© {year} NEXVORA Web. All rights reserved.</p>
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-[11px] text-slate-600">
-              Build Beyond Digital
-            </span>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-600 hover:text-slate-300 transition-colors"
-            >
-              <Lock className="w-2.5 h-2.5" />
-              Owner Sign In
-            </Link>
-          </div>
+          <span className="font-mono text-[11px] text-slate-600">
+            Build Beyond Digital
+          </span>
         </div>
       </div>
     </footer>
