@@ -47,11 +47,8 @@ export function BriefAndOrbitalSection({
               const mid = (projects.length - 1) / 2;
               const diff = idx - mid;
               return (
-                <a
+                <div
                   key={p.id}
-                  href={p.live_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   style={{
                     transform: `rotateY(${diff * -14}deg) translateZ(${
                       Math.abs(diff) * -18
@@ -70,7 +67,7 @@ export function BriefAndOrbitalSection({
                       {p.name}
                     </div>
                   </div>
-                </a>
+                </div>
               );
             })}
           </div>
