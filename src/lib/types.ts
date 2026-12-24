@@ -58,6 +58,8 @@ export interface Inquiry {
   budget_range: string;
   requirements: string;
   status: "new" | "contacted" | "in_progress" | "closed";
+  admin_reply?: string | null;
+  replied_at?: string | null;
   created_at: string;
 }
 
