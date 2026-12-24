@@ -32,6 +32,17 @@ export const metadata: Metadata = {
   title: "NEXVORA Web — Build Beyond Digital | Luxury Web Design & Development Agency",
   description:
     "NEXVORA Web designs, develops, and launches bespoke digital flagships for businesses, startups, fashion brands, universities, and real estate builders.",
+  icons: {
+    icon: "/assets/nexvora-logo.jpeg",
+    shortcut: "/assets/nexvora-logo.jpeg",
+    apple: "/assets/nexvora-logo.jpeg",
+  },
+  openGraph: {
+    title: "NEXVORA Web — Build Beyond Digital",
+    description:
+      "Bespoke web architecture, interactive UI/UX, and full-stack launches for modern brands.",
+    images: ["/assets/nexvora-logo.jpeg"],
+  },
 };
 
 export default function RootLayout({
