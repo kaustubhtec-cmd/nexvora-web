@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Github, Instagram, Linkedin, Twitter, Mail, ArrowUpRight } from "lucide-react";
+import { NexvoraLogo } from "./NexvoraLogo";
 import type { SiteSettings } from "@/lib/types";
 
 interface FooterProps {
@@ -16,8 +17,8 @@ export function Footer({ settings }: FooterProps) {
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/10">
           <div className="md:col-span-5 space-y-4">
-            <div className="font-display text-xl font-bold text-white tracking-tight">
-              NEXVORA<span className="text-[#3B82F6]">.Web</span>
+            <div className="inline-flex items-center bg-white rounded-2xl px-3.5 py-2">
+              <NexvoraLogo />
             </div>
             <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
               NEXVORA Web — Build Beyond Digital. Bespoke websites, UI/UX
