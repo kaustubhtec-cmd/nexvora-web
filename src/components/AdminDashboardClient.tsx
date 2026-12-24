@@ -47,11 +47,18 @@ export function AdminDashboardClient({
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [username, setUsername] = useState(initialUsername);
 
-  // Login form state
-  const [loginUser, setLoginUser] = useState("admin");
+  // Login form state (strictly owner email + passcode or Google OAuth)
+  const [loginEmail, setLoginEmail] = useState("");
   const [loginPass, setLoginPass] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const errParam = new URLSearchParams(window.location.search).get("error");
+      if (errParam) setLoginError(errParam);
+    }
+  }, []);
 
   // Dashboard data
   const [activeTab, setActiveTab] = useState<TabKey>("projects");
@@ -115,15 +122,15 @@ export function AdminDashboardClient({
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: loginUser, password: loginPass }),
+        body: JSON.stringify({ email: loginEmail, password: loginPass }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Invalid credentials");
+      if (!res.ok) throw new Error(data.error || "Access denied");
       setUsername(data.username);
       setAuthenticated(true);
       setLoginPass("");
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Login failed");
+      setLoginError(err instanceof Error ? err.message : "Verification failed");
     } finally {
       setLoginLoading(false);
     }
@@ -138,43 +145,65 @@ export function AdminDashboardClient({
     return (
       <div className="min-h-screen bg-white circuit-grid-bg flex items-center justify-center p-6">
         <div className="w-full max-w-md glass-card rounded-3xl p-8 sm:p-10">
-          <div className="flex flex-col items-center text-center mb-8">
+          <div className="flex flex-col items-center text-center mb-7">
             <NexvoraLogo />
             <div className="mt-5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-[11px] font-mono uppercase tracking-wider text-slate-600">
               <Lock className="w-3 h-3 text-[#0066FF]" />
-              Private Admin Portal
+              Owner-Only Protected Portal
             </div>
             <h1 className="mt-3 font-display text-2xl font-bold text-[#0A0C10]">
-              Sign In to Manage NEXVORA
+              Authorized Owner Verification
             </h1>
             <p className="mt-1 text-xs text-slate-500">
-              Manage demos, videos, pricing packages, inquiries &amp; contact info.
+              Restricted strictly to the verified NEXVORA Web owner Google account.
             </p>
+          </div>
+
+          {/* Primary Google OAuth Button (Locked to kaustubh.dev05@gmail.com) */}
+          <a
+            href="/api/admin/google"
+            className="w-full py-3.5 px-5 rounded-full bg-white border border-slate-300 hover:border-[#0066FF] text-[#0A0C10] text-sm font-semibold transition-all flex items-center justify-center gap-3 shadow-xs mb-5"
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+              <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+              <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+              <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+            </svg>
+            Continue with Google
+          </a>
+
+          <div className="relative my-5 flex items-center justify-center">
+            <div className="w-full border-t border-slate-200" />
+            <span className="absolute bg-white px-3 text-[10px] font-mono uppercase tracking-widest text-slate-400">
+              or owner passcode
+            </span>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-slate-600 mb-1.5">
-                Username
+                Authorized Owner Email
               </label>
               <input
-                type="text"
+                type="email"
                 required
-                value={loginUser}
-                onChange={(e) => setLoginUser(e.target.value)}
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="Enter authorized email"
                 className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:border-[#0066FF]"
               />
             </div>
             <div>
               <label className="block text-xs font-mono uppercase tracking-wider text-slate-600 mb-1.5">
-                Password
+                Security Passcode
               </label>
               <input
                 type="password"
                 required
                 value={loginPass}
                 onChange={(e) => setLoginPass(e.target.value)}
-                placeholder="Enter admin password"
+                placeholder="Enter private passcode"
                 className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:border-[#0066FF]"
               />
             </div>
@@ -195,16 +224,15 @@ export function AdminDashboardClient({
               ) : (
                 <Lock className="w-4 h-4" />
               )}
-              Unlock Dashboard
+              Verify &amp; Unlock
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-center text-xs text-slate-500">
             <Link href="/" className="inline-flex items-center gap-1 hover:text-[#0066FF]">
               <ArrowLeft className="w-3.5 h-3.5" />
               Back to Website
             </Link>
-            <span className="font-mono text-[10px]">Default: admin / nexvora2026</span>
           </div>
         </div>
       </div>

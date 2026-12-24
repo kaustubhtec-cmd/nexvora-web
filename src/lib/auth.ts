@@ -1,10 +1,48 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 
+export const ALLOWED_ADMIN_EMAIL = (
+  process.env.ADMIN_EMAIL || "kaustubh.dev05@gmail.com"
+).toLowerCase();
+
 const SESSION_COOKIE = "nexvora_admin_session";
+const OAUTH_STATE_COOKIE = "nexvora_oauth_state";
 const SECRET =
   process.env.NEXVORA_SESSION_SECRET ||
   "nexvora-web-ultra-secure-session-secret-key-2026";
+
+// Simple brute-force rate limiter (5 failed attempts per 15 minutes per IP)
+const failedAttempts = new Map<string, { count: number; resetAt: number }>();
+
+export function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now();
+  const entry = failedAttempts.get(ip);
+  if (!entry || entry.resetAt < now) {
+    return { allowed: true };
+  }
+  if (entry.count >= 5) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.ceil((entry.resetAt - now) / 1000),
+    };
+  }
+  return { allowed: true };
+}
+
+export function recordFailedAttempt(ip: string) {
+  const now = Date.now();
+  const entry = failedAttempts.get(ip);
+  if (!entry || entry.resetAt < now) {
+    failedAttempts.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+  } else {
+    entry.count += 1;
+    failedAttempts.set(ip, entry);
+  }
+}
+
+export function clearFailedAttempts(ip: string) {
+  failedAttempts.delete(ip);
+}
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -24,13 +62,15 @@ export function verifyPassword(password: string, stored: string): boolean {
 interface SessionPayload {
   sub: string;
   username: string;
+  email: string;
+  provider: "google" | "owner_key";
   exp: number;
 }
 
 export function signSession(payload: Omit<SessionPayload, "exp">): string {
   const full: SessionPayload = {
     ...payload,
-    exp: Date.now() + 1000 * 60 * 60 * 24 * 7, // 7 days
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
   };
   const data = Buffer.from(JSON.stringify(full)).toString("base64url");
   const sig = crypto
@@ -58,6 +98,7 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
       Buffer.from(data, "base64url").toString("utf8")
     ) as SessionPayload;
     if (parsed.exp < Date.now()) return null;
+    if (parsed.email?.toLowerCase() !== ALLOWED_ADMIN_EMAIL) return null;
     return parsed;
   } catch {
     return null;
@@ -89,4 +130,24 @@ export async function clearAdminSessionCookie() {
     path: "/",
     maxAge: 0,
   });
+}
+
+export async function createOAuthStateCookie(): Promise<string> {
+  const state = crypto.randomBytes(24).toString("hex");
+  const cookieStore = await cookies();
+  cookieStore.set(OAUTH_STATE_COOKIE, state, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 10,
+  });
+  return state;
+}
+
+export async function consumeOAuthStateCookie(): Promise<string | undefined> {
+  const cookieStore = await cookies();
+  const val = cookieStore.get(OAUTH_STATE_COOKIE)?.value;
+  cookieStore.set(OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
+  return val;
 }
