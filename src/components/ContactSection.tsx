@@ -71,6 +71,10 @@ export function ContactSection({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not submit inquiry");
+      if (typeof window !== "undefined") {
+        localStorage.setItem("nexvora_client_email", email.trim().toLowerCase());
+        window.dispatchEvent(new Event("nexvora:inquiry-submitted"));
+      }
       setSubmitted(true);
       setName("");
       setEmail("");
