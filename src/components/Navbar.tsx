@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { NexvoraLogo } from "./NexvoraLogo";
+import { ClientNotificationBell } from "./ClientNotificationBell";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home" },
@@ -66,26 +67,28 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Right Electric Blue CTA Pill (Exact Video "Start a project ↗") */}
-        <div className="pointer-events-auto hidden md:flex items-center">
+        {/* Right Notification Bell + Electric Blue CTA Pill */}
+        <div className="pointer-events-auto flex items-center gap-2.5">
+          <ClientNotificationBell />
+
           <a
             href="#contact"
-            className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#111216] transition-all duration-300 shadow-[0_10px_24px_-6px_rgba(37,99,235,0.5)]"
+            className="hidden md:inline-flex group items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#111216] transition-all duration-300 shadow-[0_10px_24px_-6px_rgba(37,99,235,0.5)]"
           >
             Start a project
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
-        </div>
 
-        {/* Mobile Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((p) => !p)}
-          className="pointer-events-auto md:hidden p-2.5 rounded-full bg-white/90 backdrop-blur-xl border border-black/10 text-[#111216]"
-          aria-label="Toggle Menu"
-        >
-          {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-        </button>
+          {/* Mobile Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((p) => !p)}
+            className="md:hidden p-2.5 rounded-full bg-white/90 backdrop-blur-xl border border-black/10 text-[#111216]"
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
