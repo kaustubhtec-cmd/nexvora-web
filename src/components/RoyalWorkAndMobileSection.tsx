@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import {
   ArrowUpRight,
-  ExternalLink,
   Sparkles,
   ChevronLeft,
   ChevronRight,
@@ -201,9 +200,7 @@ export function RoyalWorkAndMobileSection({
                   <ChevronLeft className="w-5 h-5" />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleOpenContainer(activeMobile)}
+                <div
                   className="group relative w-[265px] sm:w-[290px] h-[540px] sm:h-[580px] rounded-[44px] bg-[#0B0C10] p-2.5 shadow-[0_44px_100px_-15px_rgba(0,0,0,0.75)] border-[3px] border-white/25 block text-left"
                 >
                   {/* Dynamic Island Notch */}
@@ -228,17 +225,14 @@ export function RoyalWorkAndMobileSection({
 
                     <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/90 via-black/45 to-transparent text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                       <span className="text-[9px] font-mono uppercase tracking-wider text-blue-300">
-                        Demo Website
+                        Mobile Preview
                       </span>
                       <div className="font-display font-bold text-sm">
                         {activeMobile.name}
                       </div>
-                      <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-white/90">
-                        Tap to open preview <ExternalLink className="w-3 h-3" />
-                      </div>
                     </div>
                   </div>
-                </button>
+                </div>
 
                 <button
                   type="button"
