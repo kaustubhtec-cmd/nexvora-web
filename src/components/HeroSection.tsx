@@ -60,9 +60,7 @@ export function HeroSection({ featuredProjects }: HeroSectionProps) {
               return (
                 <motion.a
                   key={key}
-                  href={project.live_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="#demos"
                   onMouseEnter={() => setHoveredKey(key)}
                   onMouseLeave={() => setHoveredKey(null)}
                   animate={{
