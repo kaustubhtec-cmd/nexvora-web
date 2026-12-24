@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
+import { NexvoraLogo } from "./NexvoraLogo";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home" },
@@ -33,17 +34,12 @@ export function Navbar() {
   return (
     <header className="fixed top-0 inset-x-0 z-50 pointer-events-none px-4 sm:px-8 pt-4">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        {/* Left Brand Mark (Video Style) */}
+        {/* Left Brand Mark (NEXVORA Geometric Circuit-N Logo) */}
         <a
           href="#home"
-          className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/85 backdrop-blur-xl border border-black/10 shadow-sm"
+          className="pointer-events-auto inline-flex items-center px-3 py-1 rounded-full bg-white/90 backdrop-blur-xl border border-black/10 shadow-sm"
         >
-          <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white font-display font-bold text-xs flex items-center justify-center">
-            N
-          </span>
-          <span className="font-display font-bold text-sm tracking-tight text-[#111216]">
-            NEXVORA<span className="text-[#2563EB]">.Web</span>
-          </span>
+          <NexvoraLogo className="scale-[0.86] origin-left" />
         </a>
 
         {/* Center Floating Pill Nav (Exact Video Center Nav) */}
