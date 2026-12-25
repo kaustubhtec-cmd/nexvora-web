@@ -41,7 +41,7 @@ export function PricingSection({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 items-stretch">
           {packages.map((pkg, idx) => (
             <motion.div
               key={pkg.id}
@@ -49,15 +49,15 @@ export function PricingSection({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.45, delay: idx * 0.1 }}
-              className={`relative rounded-3xl p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 ${
+              className={`relative rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 ${
                 pkg.highlighted
                   ? "bg-[#0A0C10] text-white border border-[#0A0C10] shadow-[0_30px_70px_-20px_rgba(0,102,255,0.32)] lg:-translate-y-2"
                   : "glass-card glass-card-hover text-[#0A0C10]"
               }`}
             >
               {pkg.highlighted && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#0066FF] text-white text-[11px] font-mono uppercase tracking-[0.2em] shadow-lg">
-                  Most Popular
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-4 py-1 rounded-full bg-[#0066FF] text-white text-[11px] font-mono uppercase tracking-[0.2em] shadow-lg">
+                  Most Selling
                 </div>
               )}
 
