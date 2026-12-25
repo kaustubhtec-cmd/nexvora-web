@@ -478,15 +478,49 @@ function HangingDemoContainer({
                 className="absolute inset-x-0 bottom-0 h-2.5 opacity-85"
               />
 
-              {/* Iconic Diagonal Graphic Stripes (Exact Sethy Container Graphic Motif) */}
+              {/* NEXVORA N Logo Watermark (Replaces Diagonal Stripes) */}
               <svg
-                viewBox="0 0 180 160"
+                viewBox="0 0 48 48"
                 fill="none"
-                className="pointer-events-none absolute inset-0 w-full h-full opacity-90"
+                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-[112px] h-[112px] opacity-[0.24]"
                 aria-hidden="true"
               >
-                <polygon points="45,140 95,20 120,20 70,140" fill={pal.stripe} opacity="0.22" />
-                <polygon points="85,140 135,20 160,20 110,140" fill={pal.stripe} opacity="0.32" />
+                <path
+                  d="M4 12H10L13 15M44 36H38L35 33M38 6H42V10"
+                  stroke={pal.text}
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.7"
+                />
+                <circle cx="4" cy="12" r="1.9" fill={pal.stripe} />
+                <circle cx="44" cy="36" r="1.9" fill={pal.text} />
+                <ellipse
+                  cx="24"
+                  cy="24"
+                  rx="19"
+                  ry="10.5"
+                  transform="rotate(-24 24 24)"
+                  stroke={pal.text}
+                  strokeWidth="1.9"
+                />
+                <path
+                  d="M14 33V15L29.5 33V15"
+                  stroke={pal.text}
+                  strokeWidth="3.8"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                />
+                <path
+                  d="M16.5 17.5L27 29.8"
+                  stroke={pal.stripe}
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M39 7L40.2 10.8L44 12L40.2 13.2L39 17L37.8 13.2L34 12L37.8 10.8L39 7Z"
+                  fill={pal.stripe}
+                />
               </svg>
 
               {/* Corner Twist-Lock Castings */}
