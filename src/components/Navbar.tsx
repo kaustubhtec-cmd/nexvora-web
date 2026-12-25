@@ -8,7 +8,6 @@ import { ClientNotificationBell } from "./ClientNotificationBell";
 const NAV_LINKS = [
   { label: "Home", href: "#home" },
   { label: "Portfolio", href: "#demos" },
-  { label: "Logo AI", href: "#nexvora-logo" },
   { label: "Services", href: "#services" },
   { label: "Pricing", href: "#pricing" },
   { label: "Contact", href: "#contact" },
