@@ -39,9 +39,9 @@ export function HeroSection({ featuredProjects }: HeroSectionProps) {
           <h1 className="font-serif text-[clamp(3.6rem,9.4vw,8.8rem)] leading-[0.94] tracking-[-0.025em] text-[#111216]">
             Some crazy <em className="italic font-normal">projects.</em>
           </h1>
-          <p className="mt-4 text-xs sm:text-sm font-sans text-slate-500 max-w-lg mx-auto leading-relaxed">
-            Bold designs, wild animations, and lightning-fast websites that make
-            your brand impossible to ignore.
+          <p className="mt-5 text-base sm:text-lg font-sans font-medium text-slate-700 max-w-xl mx-auto leading-relaxed">
+            We design and build fast, modern websites for your business — simple
+            to use and built to grow.
           </p>
         </motion.div>
 
