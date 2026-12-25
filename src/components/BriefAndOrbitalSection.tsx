@@ -1,27 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
 import type { Project } from "@/lib/types";
 
 interface BriefAndOrbitalSectionProps {
   projects: Project[];
-  onQuickPrompt: (idea: string) => void;
+  onQuickPrompt?: (idea: string) => void;
 }
 
 export function BriefAndOrbitalSection({
   projects,
-  onQuickPrompt,
 }: BriefAndOrbitalSectionProps) {
-  const [idea, setIdea] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!idea.trim()) return;
-    onQuickPrompt(idea.trim());
-    setIdea("");
-  };
 
   return (
     <>
@@ -42,7 +32,7 @@ export function BriefAndOrbitalSection({
           </motion.h2>
 
           {/* 3D Inward-Tilting Arch Gallery Strip */}
-          <div className="mt-12 mb-12 flex items-center justify-center gap-3 sm:gap-4 overflow-x-auto py-4 px-2 [perspective:1100px]">
+          <div className="mt-12 flex items-center justify-center gap-3 sm:gap-4 overflow-x-auto py-4 px-2 [perspective:1100px]">
             {projects.map((p, idx) => {
               const mid = (projects.length - 1) / 2;
               const diff = idx - mid;
@@ -71,33 +61,6 @@ export function BriefAndOrbitalSection({
               );
             })}
           </div>
-
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-            Share your brand goals — NEXVORA handles UI/UX architecture, motion
-            systems, and production engineering from day one.
-          </p>
-
-          {/* Dark Pill Quick Brief Input (Exact Video 00:15 Dark Pill) */}
-          <form
-            onSubmit={handleSubmit}
-            className="mt-8 max-w-md mx-auto flex items-center gap-2 p-1.5 pl-4 rounded-full bg-[#111216] text-white shadow-[0_20px_50px_-15px_rgba(0,0,0,0.45)]"
-          >
-            <Sparkles className="w-4 h-4 text-[#60A5FA] shrink-0" />
-            <input
-              type="text"
-              value={idea}
-              onChange={(e) => setIdea(e.target.value)}
-              placeholder="Tell us what website you want to build..."
-              className="flex-1 bg-transparent text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Start Project Brief"
-              className="w-9 h-9 rounded-full bg-white text-[#111216] flex items-center justify-center hover:bg-[#2563EB] hover:text-white transition-colors shrink-0"
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
         </div>
       </section>
 
