@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { ScreenProtection } from "@/components/ScreenProtection";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -56,6 +57,7 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans antialiased bg-[#F5F5F3] text-[#111216] selection:bg-[#2563EB] selection:text-white">
+        <ScreenProtection />
         {children}
       </body>
     </html>
