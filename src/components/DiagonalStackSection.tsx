@@ -58,7 +58,7 @@ const NEXVORA_AD_SCENES: AdScene[] = [
   {
     id: "scene-outro",
     badge: "LAUNCH IN JUST 1 WEEK",
-    headline: "Starting at ₹25,000",
+    headline: "Starting at ₹10,000",
     subline: "NEXVORA.Web — Build Beyond Digital · kaustubh.dev05@gmail.com",
     bg: "radial-gradient(circle at 70% 30%, #FF4D1C 0%, #0A0C10 75%)",
   },
