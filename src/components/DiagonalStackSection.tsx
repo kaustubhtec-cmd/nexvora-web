@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, Pause, RotateCcw } from "lucide-react";
+import { Play, Pause, X, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Project } from "@/lib/types";
 
 interface DiagonalStackSectionProps {
@@ -24,33 +24,33 @@ const NEXVORA_AD_SCENES: AdScene[] = [
     id: "scene-intro",
     badge: "NEXVORA WEB · OFFICIAL AD",
     headline: "We Build Crazy Websites.",
-    subline: "Custom UI/UX · Wild Animations · Built to Grow Your Business",
-    bg: "linear-gradient(135deg, #090A0F 0%, #1D4ED8 60%, #FF4D1C 100%)",
+    subline: "Custom UI/UX · Bold Animations · Built to Grow Your Business",
+    bg: "radial-gradient(circle at 30% 30%, #2563EB 0%, #090A0F 75%)",
   },
   {
     id: "scene-crownzair",
-    badge: "FASHION & STREETWEAR",
+    badge: "01 · FASHION & STREETWEAR",
     headline: "Crownzair Fashion",
     subline: "High-impact lookbooks & fast e-commerce stores that sell.",
     image: "/assets/demos/crownzair.png",
   },
   {
     id: "scene-perfume",
-    badge: "LUXURY E-COMMERCE",
+    badge: "02 · LUXURY E-COMMERCE",
     headline: "Aurepetalia Parfums",
     subline: "Premium brand storytelling crafted for luxury shoppers.",
     image: "/assets/demos/aurepetalia.png",
   },
   {
     id: "scene-university",
-    badge: "EDUCATION & INSTITUTIONS",
+    badge: "03 · EDUCATION & INSTITUTIONS",
     headline: "Aetheris University",
     subline: "Modern campus websites with interactive programs & admissions.",
     image: "/assets/demos/aetheris.png",
   },
   {
     id: "scene-builders",
-    badge: "REAL ESTATE & INFRA",
+    badge: "04 · REAL ESTATE & INFRA",
     headline: "NEXVORA Builders",
     subline: "Societies, corporate offices, schools & colleges showcased in style.",
     image: "/assets/demos/nexvora-builders.png",
@@ -60,37 +60,50 @@ const NEXVORA_AD_SCENES: AdScene[] = [
     badge: "LAUNCH IN JUST 1 WEEK",
     headline: "Starting at ₹25,000",
     subline: "NEXVORA.Web — Build Beyond Digital · kaustubh.dev05@gmail.com",
-    bg: "linear-gradient(135deg, #111216 0%, #2563EB 100%)",
+    bg: "radial-gradient(circle at 70% 30%, #FF4D1C 0%, #0A0C10 75%)",
   },
 ];
 
 export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [doorsOpen, setDoorsOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [sceneIdx, setSceneIdx] = useState(0);
 
+  // Fast kinetic transition-edit pacing (2.6s per cut)
   useEffect(() => {
-    if (!isOpen || !isPlaying) return;
+    if (!fullscreen || !isPlaying) return;
     const timer = setInterval(() => {
       setSceneIdx((prev) => (prev + 1) % NEXVORA_AD_SCENES.length);
-    }, 3000);
+    }, 2600);
     return () => clearInterval(timer);
-  }, [isOpen, isPlaying]);
+  }, [fullscreen, isPlaying]);
 
-  const handleToggleContainer = () => {
-    if (!isOpen) {
-      setIsOpen(true);
+  // Close fullscreen on Escape key
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleCloseFullscreen();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen]);
+
+  const handleOpenSequence = () => {
+    if (doorsOpen) return;
+    setDoorsOpen(true);
+    setSceneIdx(0);
+    // Doors swing open first, then polygon-wipe expands to full screen!
+    setTimeout(() => {
+      setFullscreen(true);
       setIsPlaying(true);
-      setSceneIdx(0);
-    } else {
-      setIsPlaying((prev) => !prev);
-    }
+    }, 520);
   };
 
-  const handleCloseContainer = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsOpen(false);
+  const handleCloseFullscreen = () => {
+    setFullscreen(false);
     setIsPlaying(false);
+    setTimeout(() => setDoorsOpen(false), 250);
   };
 
   const current = NEXVORA_AD_SCENES[sceneIdx];
@@ -109,15 +122,15 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
             </h2>
           </div>
 
-          {/* CENTER: Exact 3D Isometric Angled Hanging Container with NEXVORA Ad Video Inside */}
+          {/* CENTER: Exact 3D Isometric Angled Hanging Container */}
           <div className="relative z-20 my-6 lg:-my-10 flex flex-col items-center justify-center [perspective:1400px]">
             <motion.div
               animate={{
-                rotate: isOpen ? 0 : [-0.8, 0.8, -0.8],
-                y: isOpen ? 0 : [0, -5, 0],
+                rotate: doorsOpen ? 0 : [-0.8, 0.8, -0.8],
+                y: doorsOpen ? 0 : [0, -5, 0],
               }}
               transition={{
-                repeat: isOpen ? 0 : Infinity,
+                repeat: doorsOpen ? 0 : Infinity,
                 duration: 5.4,
                 ease: "easeInOut",
               }}
@@ -141,7 +154,6 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                   fill="none"
                 />
                 <circle cx="260" cy="48" r="4.5" stroke="#0F172A" strokeWidth="2" fill="#FFFFFF" />
-
                 <line x1="258" y1="50" x2="42" y2="94" stroke="#334155" strokeWidth="2" />
                 <line x1="262" y1="50" x2="452" y2="94" stroke="#334155" strokeWidth="2" />
                 <line x1="259" y1="50" x2="92" y2="86" stroke="#94A3B8" strokeWidth="1.3" strokeDasharray="3 2" />
@@ -150,18 +162,18 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
 
               {/* 3D Isometric Camera-Angle Container */}
               <motion.div
-                onClick={handleToggleContainer}
+                onClick={handleOpenSequence}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") handleToggleContainer();
+                  if (e.key === "Enter" || e.key === " ") handleOpenSequence();
                 }}
                 animate={{
-                  rotateY: isOpen ? 0 : -14,
-                  rotateX: isOpen ? 0 : 5,
-                  scale: isOpen ? 1.03 : 1,
+                  rotateY: doorsOpen ? 0 : -14,
+                  rotateX: doorsOpen ? 0 : 5,
+                  scale: doorsOpen ? 1.05 : 1,
                 }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                 style={{ transformStyle: "preserve-3d" }}
                 className="group relative w-full aspect-[16/9.2] cursor-pointer select-none"
               >
@@ -185,141 +197,23 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
 
                 {/* Main White & Orange Corrugated Container */}
                 <div className="relative w-full h-full rounded-md overflow-hidden border-[5px] border-slate-300 bg-[#0B0D14] shadow-[0_40px_90px_-24px_rgba(15,23,42,0.35)]">
-                  {/* INSIDE: Animated Advertisement Video About NEXVORA Web */}
-                  <div className="relative w-full h-full bg-[#090A0F] overflow-hidden">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={current.id}
-                        initial={{ opacity: 0, scale: 1.08 }}
-                        animate={{
-                          opacity: 1,
-                          scale: isPlaying ? 1 : 1.02,
-                        }}
-                        exit={{ opacity: 0, scale: 0.96 }}
-                        transition={{ duration: 0.75, ease: "easeOut" }}
-                        style={current.bg ? { background: current.bg } : undefined}
-                        className="absolute inset-0 flex items-center justify-center"
-                      >
-                        {current.image ? (
-                          <>
-                            <img
-                              src={current.image}
-                              alt={current.headline}
-                              className="w-full h-full object-cover object-top"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20" />
-                          </>
-                        ) : null}
-
-                        {/* Animated Motion-Graphics Ad Text Overlay — Sized Cleanly to Fit Inside Container */}
-                        <div
-                          className={`relative z-10 w-full px-5 sm:px-8 pt-8 pb-14 flex flex-col ${
-                            current.image
-                              ? "h-full justify-end items-start text-left"
-                              : "h-full justify-center items-center text-center"
-                          }`}
-                        >
-                          <motion.span
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.1 }}
-                            className="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.18em] text-orange-200 mb-2"
-                          >
-                            {current.badge}
-                          </motion.span>
-                          <motion.h3
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.18 }}
-                            className="font-serif text-xl sm:text-3xl md:text-4xl text-white leading-[1.08] drop-shadow-lg max-w-[90%]"
-                          >
-                            {current.headline}
-                          </motion.h3>
-                          <motion.p
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.25 }}
-                            className="mt-1.5 text-[11px] sm:text-xs md:text-sm text-white/85 leading-snug max-w-[85%]"
-                          >
-                            {current.subline}
-                          </motion.p>
-                        </div>
-                      </motion.div>
-                    </AnimatePresence>
-
-                    {/* Progress Bars */}
-                    {isOpen && (
-                      <div className="absolute top-0 inset-x-0 flex gap-1.5 p-3 z-20">
-                        {NEXVORA_AD_SCENES.map((s, idx) => (
-                          <div
-                            key={s.id}
-                            className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden"
-                          >
-                            <motion.div
-                              key={`${idx}-${sceneIdx}-${isPlaying}`}
-                              initial={{ width: idx < sceneIdx ? "100%" : "0%" }}
-                              animate={{
-                                width:
-                                  idx < sceneIdx
-                                    ? "100%"
-                                    : idx === sceneIdx && isPlaying
-                                    ? "100%"
-                                    : idx === sceneIdx
-                                    ? "40%"
-                                    : "0%",
-                              }}
-                              transition={{
-                                duration: idx === sceneIdx && isPlaying ? 3.0 : 0.2,
-                                ease: "linear",
-                              }}
-                              className="h-full bg-[#FF4D1C]"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Controls when open */}
-                    {isOpen && (
-                      <div className="absolute bottom-3.5 right-4 z-20 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setIsPlaying((p) => !p);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A0C10] text-xs font-bold hover:bg-[#FF4D1C] hover:text-white transition"
-                        >
-                          {isPlaying ? (
-                            <>
-                              <Pause className="w-3.5 h-3.5" /> Pause
-                            </>
-                          ) : (
-                            <>
-                              <Play className="w-3.5 h-3.5 fill-current" /> Play
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleCloseContainer}
-                          title="Close container"
-                          className="p-2 rounded-full bg-white/15 border border-white/25 text-white hover:bg-white hover:text-[#0A0C10] transition"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
+                  {/* Inside Preview Flash as Doors Open */}
+                  <div className="absolute inset-0 bg-[#090A0F] flex items-center justify-center">
+                    <img
+                      src="/assets/demos/crownzair.png"
+                      alt="NEXVORA Web Ad"
+                      className="w-full h-full object-cover object-top opacity-75"
+                    />
                   </div>
 
                   {/* LEFT WHITE CORRUGATED CONTAINER DOOR */}
                   <motion.div
                     initial={false}
                     animate={{
-                      x: isOpen ? "-104%" : "0%",
-                      rotateY: isOpen ? -55 : 0,
+                      x: doorsOpen ? "-104%" : "0%",
+                      rotateY: doorsOpen ? -55 : 0,
                     }}
-                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
                     style={{
                       transformOrigin: "left center",
                       backgroundColor: "#F1F5F9",
@@ -343,10 +237,10 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                   <motion.div
                     initial={false}
                     animate={{
-                      x: isOpen ? "104%" : "0%",
-                      rotateY: isOpen ? 55 : 0,
+                      x: doorsOpen ? "104%" : "0%",
+                      rotateY: doorsOpen ? 55 : 0,
                     }}
-                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
                     style={{
                       transformOrigin: "right center",
                       backgroundColor: "#F1F5F9",
@@ -365,19 +259,33 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                       <polygon points="90,175 155,25 185,25 120,175" fill="#FF4D1C" />
                     </svg>
                     <span className="relative z-10 px-2.5 py-0.5 rounded bg-white/90 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#0A0C10] shadow-xs">
-                      WATCH AD
+                      FULLSCREEN AD
                     </span>
                     <span className="relative z-10 px-3 py-1 rounded-full bg-[#0A0C10] text-white text-[11px] font-semibold shadow-md">
-                      Click to Play
+                      Click to Open
                     </span>
                   </motion.div>
 
-                  {/* Center Play Button */}
-                  {!isOpen && (
+                  {/* Glowing Animated Yellow Cursor Dots + Center Trigger (Exact Video Opening Cue) */}
+                  {!doorsOpen && (
                     <div className="absolute inset-0 z-20 flex items-center justify-center">
-                      <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FF4D1C] text-white border-4 border-white flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform duration-300">
-                        <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-1" />
-                      </span>
+                      <div className="relative flex items-center justify-center">
+                        {/* Outer Yellow Pulse Ring */}
+                        <span className="absolute w-24 h-24 rounded-full bg-[#FACC15]/35 animate-ping" />
+                        {/* Orbiting Yellow Cursor Dots */}
+                        <motion.span
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 5, ease: "linear" }}
+                          className="absolute w-28 h-28 rounded-full border border-dashed border-[#FACC15]/70"
+                        >
+                          <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#FACC15] shadow-[0_0_12px_#FACC15]" />
+                          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#FACC15] shadow-[0_0_10px_#FACC15]" />
+                        </motion.span>
+                        {/* Center Play Trigger */}
+                        <span className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FACC15] text-[#0A0C10] border-4 border-white flex items-center justify-center shadow-[0_0_35px_rgba(250,204,21,0.7)] group-hover:scale-110 transition-transform duration-300">
+                          <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-1" />
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -410,6 +318,188 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
           </div>
         </div>
       </div>
+
+      {/* FULL-SCREEN POLYGON-WIPE TRANSITION-EDIT AD PLAYER (Exact Video 00:11–00:12 Opening Effect) */}
+      <AnimatePresence>
+        {fullscreen && (
+          <motion.div
+            initial={{
+              clipPath: "polygon(28% 24%, 72% 18%, 74% 76%, 26% 82%)",
+              opacity: 0.4,
+            }}
+            animate={{
+              clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+              opacity: 1,
+            }}
+            exit={{
+              clipPath: "polygon(30% 25%, 70% 20%, 72% 75%, 28% 80%)",
+              opacity: 0,
+            }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-[100] bg-[#090A0F] text-white overflow-hidden"
+          >
+            {/* Top Animated Story Progress Bars */}
+            <div className="absolute top-0 inset-x-0 z-30 flex gap-2 px-5 sm:px-8 pt-5">
+              {NEXVORA_AD_SCENES.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSceneIdx(idx)}
+                  aria-label={`Jump to ${s.headline}`}
+                  className="flex-1 h-1.5 rounded-full bg-white/20 overflow-hidden cursor-pointer"
+                >
+                  <motion.div
+                    key={`${idx}-${sceneIdx}-${isPlaying}`}
+                    initial={{ width: idx < sceneIdx ? "100%" : "0%" }}
+                    animate={{
+                      width:
+                        idx < sceneIdx
+                          ? "100%"
+                          : idx === sceneIdx && isPlaying
+                          ? "100%"
+                          : idx === sceneIdx
+                          ? "45%"
+                          : "0%",
+                    }}
+                    transition={{
+                      duration: idx === sceneIdx && isPlaying ? 2.6 : 0.2,
+                      ease: "linear",
+                    }}
+                    className="h-full bg-[#FACC15]"
+                  />
+                </button>
+              ))}
+            </div>
+
+            {/* Top-Right Close Button */}
+            <button
+              type="button"
+              onClick={handleCloseFullscreen}
+              aria-label="Close fullscreen ad"
+              className="absolute top-10 right-6 z-40 w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/25 text-white flex items-center justify-center hover:bg-[#FACC15] hover:text-[#0A0C10] transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Fullscreen Transition-Edit Scene Stage */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.id}
+                initial={{
+                  clipPath: "polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)",
+                  scale: 1.08,
+                }}
+                animate={{
+                  clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+                  scale: 1,
+                }}
+                exit={{
+                  clipPath: "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)",
+                  scale: 0.96,
+                }}
+                transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+                style={current.bg ? { background: current.bg } : undefined}
+                className="relative w-full h-full overflow-hidden"
+              >
+                {/* Full-bleed background image (absolute inset-0 so it NEVER clips or squeezes text!) */}
+                {current.image && (
+                  <>
+                    <motion.img
+                      src={current.image}
+                      alt={current.headline}
+                      initial={{ scale: 1.12 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 2.6, ease: "easeOut" }}
+                      className="absolute inset-0 w-full h-full object-cover object-top"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/45 to-[#090A0F]/35" />
+                  </>
+                )}
+
+                {/* Centered Clean Typography Overlay — Guaranteed Zero Text Cutoff */}
+                <div className="relative z-10 w-full h-full max-w-5xl mx-auto px-6 sm:px-12 flex flex-col justify-center items-center text-center">
+                  <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.12, duration: 0.35 }}
+                    className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-[#FACC15]/50 text-xs font-mono uppercase tracking-[0.24em] text-[#FACC15] mb-5"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#FACC15] animate-pulse" />
+                    {current.badge}
+                  </motion.div>
+
+                  <motion.h3
+                    initial={{ opacity: 0, y: 26 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.18, duration: 0.42 }}
+                    className="font-serif text-4xl sm:text-6xl lg:text-8xl text-white leading-[1.02] tracking-tight drop-shadow-2xl"
+                  >
+                    {current.headline}
+                  </motion.h3>
+
+                  <motion.p
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.28, duration: 0.4 }}
+                    className="mt-5 text-base sm:text-xl text-white/90 max-w-2xl leading-relaxed"
+                  >
+                    {current.subline}
+                  </motion.p>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Bottom Cinema Controls */}
+            <div className="absolute bottom-7 inset-x-0 z-40 px-6 sm:px-10 flex items-center justify-between max-w-5xl mx-auto">
+              <span className="text-xs font-mono uppercase tracking-[0.2em] text-white/70">
+                0{sceneIdx + 1} / 0{NEXVORA_AD_SCENES.length} · NEXVORA.WEB
+              </span>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSceneIdx(
+                      (prev) =>
+                        (prev - 1 + NEXVORA_AD_SCENES.length) %
+                        NEXVORA_AD_SCENES.length
+                    )
+                  }
+                  aria-label="Previous scene"
+                  className="w-10 h-10 rounded-full bg-white/15 border border-white/25 flex items-center justify-center hover:bg-white hover:text-[#0A0C10] transition"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying((p) => !p)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FACC15] text-[#0A0C10] text-xs font-bold hover:bg-white transition shadow-lg"
+                >
+                  {isPlaying ? (
+                    <>
+                      <Pause className="w-4 h-4" /> Pause
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 fill-current" /> Play
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSceneIdx((prev) => (prev + 1) % NEXVORA_AD_SCENES.length)
+                  }
+                  aria-label="Next scene"
+                  className="w-10 h-10 rounded-full bg-white/15 border border-white/25 flex items-center justify-center hover:bg-white hover:text-[#0A0C10] transition"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
