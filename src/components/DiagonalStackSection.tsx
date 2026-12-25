@@ -249,14 +249,49 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                     }}
                     className="absolute inset-y-0 right-0 w-1/2 border-l-2 border-slate-300 p-5 sm:p-7 flex flex-col justify-between items-end text-right pointer-events-none overflow-hidden"
                   >
+                    {/* NEXVORA N Logo Watermark (Replaces Diagonal Stripes) */}
                     <svg
-                      viewBox="0 0 220 190"
+                      viewBox="0 0 48 48"
                       fill="none"
-                      className="absolute inset-0 w-full h-full"
+                      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-[150px] h-[150px] sm:w-[175px] sm:h-[175px] opacity-[0.22]"
                       aria-hidden="true"
                     >
-                      <polygon points="35,175 100,25 130,25 65,175" fill="#FF4D1C" />
-                      <polygon points="90,175 155,25 185,25 120,175" fill="#FF4D1C" />
+                      <path
+                        d="M4 12H10L13 15M44 36H38L35 33M38 6H42V10"
+                        stroke="#0A0C10"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity="0.7"
+                      />
+                      <circle cx="4" cy="12" r="1.9" fill="#0066FF" />
+                      <circle cx="44" cy="36" r="1.9" fill="#0A0C10" />
+                      <ellipse
+                        cx="24"
+                        cy="24"
+                        rx="19"
+                        ry="10.5"
+                        transform="rotate(-24 24 24)"
+                        stroke="#0A0C10"
+                        strokeWidth="1.9"
+                      />
+                      <path
+                        d="M14 33V15L29.5 33V15"
+                        stroke="#0A0C10"
+                        strokeWidth="3.8"
+                        strokeLinecap="square"
+                        strokeLinejoin="miter"
+                      />
+                      <path
+                        d="M16.5 17.5L27 29.8"
+                        stroke="#0066FF"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M39 7L40.2 10.8L44 12L40.2 13.2L39 17L37.8 13.2L34 12L37.8 10.8L39 7Z"
+                        fill="#0066FF"
+                      />
                     </svg>
                     <span className="relative z-10 px-2.5 py-0.5 rounded bg-white/90 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#0A0C10] shadow-xs">
                       FULLSCREEN AD
