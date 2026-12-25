@@ -21,13 +21,15 @@ import {
   Heart,
   Clock,
   Film,
+  RotateCcw,
 } from "lucide-react";
 import {
   ANIMATED_VIDEO_LOGOS,
   COLLAGE_SHOWCASE_SHEETS,
   getCollage1000Tiles,
-  renderCollageTileToCanvas,
+  renderCanvaCollageLogo,
   type CollageLogoTile,
+  type CanvaTextStyle,
 } from "@/lib/collageLibrary";
 
 const TEXT_PALETTES: {
@@ -41,22 +43,40 @@ const TEXT_PALETTES: {
   { id: "neon", name: "Neon Purple", stops: ["#FAE8FF", "#C084FC", "#7C3AED"], accent: "#A855F7" },
   { id: "fire", name: "Molten Fire", stops: ["#FEF08A", "#FB923C", "#E11D48"], accent: "#FB7185" },
   { id: "blue", name: "Electric Blue", stops: ["#E0F2FE", "#60A5FA", "#2563EB"], accent: "#60A5FA" },
+  { id: "emerald", name: "Emerald Luxe", stops: ["#ECFDF5", "#34D399", "#047857"], accent: "#34D399" },
+];
+
+const FONT_CHOICES = [
+  { id: "serif", label: "Luxury Serif", family: 'Georgia, "Times New Roman", serif' },
+  { id: "esports", label: "Bold Esports", family: '"Space Grotesk", Impact, sans-serif' },
+  { id: "modern", label: "Modern Sans", family: 'Inter, Arial, sans-serif' },
+  { id: "mono", label: "Tech Mono", family: 'ui-monospace, SFMono-Regular, monospace' },
 ];
 
 const VALID_PRO_KEYS = ["NEXVORA-PRO-2026", "NEXVORA1000", "KAUSTUBH-PRO"];
 
 export function NexvoraLogoStudioClient() {
   const all1000 = useMemo(() => getCollage1000Tiles(), []);
-  const [activeTile, setActiveTile] = useState<CollageLogoTile>(all1000[0]); // Full HD Royal Lion default
+  const [activeTile, setActiveTile] = useState<CollageLogoTile>(all1000[0]);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string>("");
 
-  // Live Editable Company Name & Tagline
+  // Full Canva-Style Live Text & Emblem Controls
   const [brandText, setBrandText] = useState("ROYAL");
   const [subText, setSubText] = useState("LUXURY EDITION");
   const [textPalIdx, setTextPalIdx] = useState(0);
+  const [solidTextColor, setSolidTextColor] = useState("");
+  const [fontIdx, setFontIdx] = useState(0);
+  const [fontSize, setFontSize] = useState(82);
+  const [letterSpacing, setLetterSpacing] = useState(8);
+  const [textX, setTextX] = useState(0);
+  const [textY, setTextY] = useState(820);
+  const [emblemScale, setEmblemScale] = useState(1);
+  const [emblemY, setEmblemY] = useState(0);
+  const [italic, setItalic] = useState(false);
+  const [showDivider, setShowDivider] = useState(true);
   const [previewDataUrl, setPreviewDataUrl] = useState("");
 
-  // Library Filters & Modal
+  // Library Filters & View
   const [viewMode, setViewMode] = useState<"library" | "editor">("library");
   const [libTab, setLibTab] = useState<"all" | "favorites" | "recent">("all");
   const [libSearch, setLibSearch] = useState("");
@@ -79,6 +99,7 @@ export function NexvoraLogoStudioClient() {
   const [buySubmitted, setBuySubmitted] = useState(false);
 
   const textPal = TEXT_PALETTES[textPalIdx] || TEXT_PALETTES[0];
+  const fontChoice = FONT_CHOICES[fontIdx] || FONT_CHOICES[0];
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -98,17 +119,34 @@ export function NexvoraLogoStudioClient() {
     } catch {}
   }, []);
 
-  // Re-render live 1024×1024 preview whenever tile or company text changes
+  const currentTextStyle: CanvaTextStyle = useMemo(
+    () => ({
+      brandText,
+      subText,
+      fontFamily: fontChoice.family,
+      fontSize,
+      letterSpacing,
+      textX,
+      textY,
+      emblemScale,
+      emblemY,
+      textColorStops: textPal.stops,
+      solidTextColor,
+      accentColor: textPal.accent,
+      italic,
+      showDivider,
+    }),
+    [brandText, subText, fontChoice.family, fontSize, letterSpacing, textX, textY, emblemScale, emblemY, textPal, solidTextColor, italic, showDivider]
+  );
+
+  // Live 1024×1024 Canva Preview
   useEffect(() => {
     if (activeVideoUrl) return;
     let alive = true;
-    renderCollageTileToCanvas({
+    renderCanvaCollageLogo({
       tile: activeTile,
-      brandText,
-      subText,
-      textColorStops: textPal.stops,
-      accentColor: textPal.accent,
-      includeBackWatermark: false, // Clean preview!
+      textStyle: currentTextStyle,
+      includeBackWatermark: false,
       size: 1024,
     }).then((url) => {
       if (alive && url) setPreviewDataUrl(url);
@@ -116,7 +154,7 @@ export function NexvoraLogoStudioClient() {
     return () => {
       alive = false;
     };
-  }, [activeTile, brandText, subText, textPal, activeVideoUrl]);
+  }, [activeTile, currentTextStyle, activeVideoUrl]);
 
   const categories = useMemo(
     () => ["All", ...Array.from(new Set(all1000.map((t) => t.category)))],
@@ -159,6 +197,18 @@ export function NexvoraLogoStudioClient() {
     });
   };
 
+  const resetCanvaLayout = () => {
+    setFontSize(82);
+    setLetterSpacing(8);
+    setTextX(0);
+    setTextY(820);
+    setEmblemScale(1);
+    setEmblemY(0);
+    setSolidTextColor("");
+    setItalic(false);
+    setShowDivider(true);
+  };
+
   const openTileInEditor = (tile: CollageLogoTile) => {
     if (tile.proOnly && !isPro) {
       setShowUpgradeModal(true);
@@ -168,23 +218,21 @@ export function NexvoraLogoStudioClient() {
     setActiveTile(tile);
     setBrandText(tile.defaultBrand);
     setSubText(tile.defaultTag);
+    resetCanvaLayout();
     setViewMode("editor");
     setRecentIds((prev) => {
       const next = [tile.id, ...prev.filter((x) => x !== tile.id)].slice(0, 30);
       localStorage.setItem("nexvora_collage_recent", JSON.stringify(next));
       return next;
     });
-    notify(`Loaded ${tile.id} · ${tile.defaultBrand}`);
+    notify(`Loaded ${tile.id} · Edit text like Canva!`);
   };
 
   const handleDownload = async (ext: "png" | "jpg") => {
     setShowExportMenu(false);
-    const dataUrl = await renderCollageTileToCanvas({
+    const dataUrl = await renderCanvaCollageLogo({
       tile: activeTile,
-      brandText,
-      subText,
-      textColorStops: textPal.stops,
-      accentColor: textPal.accent,
+      textStyle: currentTextStyle,
       includeBackWatermark: !isPro, // NEXVORA N Logo behind logo ONLY on Free downloads!
       size: isPro ? 2048 : 1024,
     });
@@ -208,7 +256,7 @@ export function NexvoraLogoStudioClient() {
       localStorage.setItem("nexvora_logo_pro_exp", exp);
       setIsPro(true);
       setProExpiry(exp);
-      setLicenseMsg("Pro 2-Month Subscription Activated! All 1,000 Collage Logos unlocked.");
+      setLicenseMsg("Pro 2-Month Subscription Activated! All 1,000 Logos unlocked.");
       setTimeout(() => {
         setShowUpgradeModal(false);
         setLicenseMsg(null);
@@ -229,9 +277,9 @@ export function NexvoraLogoStudioClient() {
           name: buyName.trim(),
           email: buyEmail.trim(),
           business_name: brandText,
-          website_type: "NEXVORA STUDIO Pro (₹1,000 / 2 Months — 1,000 Collage & Video Logos)",
+          website_type: "NEXVORA STUDIO Pro (₹1,000 / 2 Months — 1,000 Logos)",
           budget_range: "₹1,000 INR / 2 Months ($12 USD)",
-          requirements: "2-Month Pro Subscription for NEXVORA 1,000 High-Graphic Collage & Animated Video Logo Library.",
+          requirements: "2-Month Pro Subscription for NEXVORA 1,000 Individual Logo & Canva Editor.",
         }),
       });
     } catch {}
@@ -239,7 +287,7 @@ export function NexvoraLogoStudioClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#060810] text-white flex flex-col">
+    <div className="min-h-screen bg-[#05060A] text-white flex flex-col">
       {/* TOP HEADER */}
       <header className="sticky top-0 z-40 h-15 border-b border-white/10 bg-[#0B0E18]/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -250,11 +298,11 @@ export function NexvoraLogoStudioClient() {
             N
           </div>
           <span className="font-display font-bold text-sm sm:text-base tracking-tight truncate">
-            NEXVORA <span className="text-amber-300">LOGO LIBRARY</span>
+            NEXVORA <span className="text-amber-300">LOGO STUDIO</span>
           </span>
         </div>
 
-        {/* View Switcher: 1,000 Library vs Live Editor */}
+        {/* Switcher: 1,000 Library vs Canva Live Editor */}
         <div className="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
           <button
             type="button"
@@ -272,11 +320,11 @@ export function NexvoraLogoStudioClient() {
               viewMode === "editor" ? "bg-[#7047EB] text-white" : "text-slate-300 hover:text-white"
             }`}
           >
-            <Type className="w-3.5 h-3.5" /> Live Editor
+            <Type className="w-3.5 h-3.5" /> Canva Editor
           </button>
         </div>
 
-        {/* Right: Pro Plan & Export */}
+        {/* Right: Pro Plan & Download */}
         <div className="flex items-center gap-2 relative">
           {isPro ? (
             <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-mono">
@@ -337,10 +385,10 @@ export function NexvoraLogoStudioClient() {
         )}
       </AnimatePresence>
 
-      {/* VIEW 1: 1,000 REAL COLLAGE & ANIMATED VIDEO/GIF LOGO LIBRARY */}
+      {/* VIEW 1: 1,000 CLEAN INDIVIDUAL LOGOS + ANIMATED VIDEO/GIF LIBRARY */}
       {viewMode === "library" && (
         <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
-          {/* Animated Video / GIF Logos Section */}
+          {/* Animated Video / GIF Logos */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-amber-300 font-bold">
               <Film className="w-4 h-4" /> Animated Video / GIF Logos
@@ -365,13 +413,9 @@ export function NexvoraLogoStudioClient() {
                         }}
                         className="px-3.5 py-2 rounded-lg bg-gradient-to-r from-[#7047EB] to-[#377DFF] text-xs font-semibold"
                       >
-                        Add Brand Name ↗
+                        Edit Name ↗
                       </button>
-                      <a
-                        href={v.videoUrl}
-                        download={`${v.id.toLowerCase()}.mp4`}
-                        className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold"
-                      >
+                      <a href={v.videoUrl} download={`${v.id.toLowerCase()}.mp4`} className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">
                         MP4
                       </a>
                     </div>
@@ -384,7 +428,7 @@ export function NexvoraLogoStudioClient() {
           {/* 4 Master Collage Collection Banners */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-purple-300 font-bold">
-              <Sparkles className="w-4 h-4" /> Master Collage Collections
+              <Sparkles className="w-4 h-4" /> Browse by Collection
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {COLLAGE_SHOWCASE_SHEETS.map((sh) => (
@@ -404,7 +448,7 @@ export function NexvoraLogoStudioClient() {
             </div>
           </section>
 
-          {/* Search, Category, Color Edition & Fav/Recent Bar */}
+          {/* Search & Filters */}
           <section className="space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative flex-1 min-w-[220px]">
@@ -416,11 +460,10 @@ export function NexvoraLogoStudioClient() {
                     setLibSearch(e.target.value);
                     setLibLimit(40);
                   }}
-                  placeholder="Search 1,000 logos (shadow, royal, dragon, wolf, builders, cafe, perfume...)"
+                  placeholder="Search 1,000 individual logos (shadow, royal, dragon, wolf, builders, cafe, perfume...)"
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs text-white focus:outline-none focus:border-[#7047EB]"
                 />
               </div>
-
               <select
                 value={libCategory}
                 onChange={(e) => {
@@ -433,7 +476,6 @@ export function NexvoraLogoStudioClient() {
                   <option key={c} value={c}>{c === "All" ? "All Categories (1,000)" : c}</option>
                 ))}
               </select>
-
               <select
                 value={libEdition}
                 onChange={(e) => {
@@ -446,7 +488,6 @@ export function NexvoraLogoStudioClient() {
                   <option key={ed} value={ed}>{ed === "All" ? "All Color Editions" : ed}</option>
                 ))}
               </select>
-
               <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 text-xs">
                 <button type="button" onClick={() => setLibTab("all")} className={`px-2.5 py-1.5 rounded-lg ${libTab === "all" ? "bg-[#7047EB]" : "text-slate-300"}`}>All</button>
                 <button type="button" onClick={() => setLibTab("favorites")} className={`px-2.5 py-1.5 rounded-lg flex items-center gap-1 ${libTab === "favorites" ? "bg-[#7047EB]" : "text-slate-300"}`}>
@@ -459,32 +500,37 @@ export function NexvoraLogoStudioClient() {
             </div>
 
             <div className="text-xs font-mono text-slate-400">
-              Showing {Math.min(libLimit, filtered.length)} of {filtered.length} high-graphic collage logos
+              Showing {Math.min(libLimit, filtered.length)} of {filtered.length} clean individual emblems (zero numbers or borders)
             </div>
 
-            {/* 1,000 Real Sliced Collage Logo Grid */}
+            {/* 1,000 Clean Individual Cut Logo Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {filtered.slice(0, libLimit).map((tile) => {
                 const locked = tile.proOnly && !isPro;
                 const isFav = favoriteIds.includes(tile.id);
-                const bgSizeX = `${(1 / tile.wPct) * 100}%`;
-                const bgSizeY = `${(1 / tile.hPct) * 100}%`;
-                const posX = tile.wPct === 1 ? "0%" : `${(tile.xPct / (1 - tile.wPct)) * 100}%`;
-                const posY = tile.hPct === 1 ? "0%" : `${(tile.yPct / (1 - tile.hPct)) * 100}%`;
+                // Exact clean emblem-only crop (zero cell numbers, zero white dividers, zero old bottom text!)
+                const bgSizeX = `${(1 / tile.cropW) * 100}%`;
+                const bgSizeY = `${(1 / tile.cropH) * 100}%`;
+                const posX = `${(tile.cropX / (1 - tile.cropW)) * 100}%`;
+                const posY = `${(tile.cropY / (1 - tile.cropH)) * 100}%`;
 
                 return (
                   <article
                     key={tile.id}
                     className="group rounded-2xl overflow-hidden border border-white/10 hover:border-amber-400 bg-[#0D111E] flex flex-col transition"
                   >
-                    <div className="relative aspect-[1/1.06] w-full bg-[#05060A] overflow-hidden">
+                    <div className="relative aspect-square w-full bg-[#05060A] p-3 flex items-center justify-center overflow-hidden">
                       <div
-                        className="w-full h-full bg-no-repeat"
+                        className="w-full h-full rounded-xl bg-no-repeat"
                         style={{
                           backgroundImage: `url(${tile.sheet})`,
                           backgroundSize: `${bgSizeX} ${bgSizeY}`,
                           backgroundPosition: `${posX} ${posY}`,
-                          filter: tile.cssFilter || "none",
+                          filter: tile.cssFilter,
+                          WebkitMaskImage:
+                            "radial-gradient(circle at 50% 50%, black 60%, transparent 98%)",
+                          maskImage:
+                            "radial-gradient(circle at 50% 50%, black 60%, transparent 98%)",
                         }}
                       />
                       <button
@@ -500,7 +546,7 @@ export function NexvoraLogoStudioClient() {
                         </span>
                       )}
                     </div>
-                    <div className="p-3 space-y-1.5">
+                    <div className="p-3 bg-[#090C16] border-t border-white/10 space-y-1.5">
                       <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
                         <span>{tile.id}</span>
                         <span className="text-purple-300">{tile.editionLabel}</span>
@@ -511,7 +557,7 @@ export function NexvoraLogoStudioClient() {
                         onClick={() => openTileInEditor(tile)}
                         className="w-full mt-1 py-2 rounded-lg bg-gradient-to-r from-[#7047EB] to-[#377DFF] text-[11px] font-bold text-white hover:opacity-95"
                       >
-                        Use &amp; Edit Name ↗
+                        Edit Like Canva ↗
                       </button>
                     </div>
                   </article>
@@ -534,52 +580,146 @@ export function NexvoraLogoStudioClient() {
         </main>
       )}
 
-      {/* VIEW 2: LIVE COMPANY NAME & TAGLINE EDITOR */}
+      {/* VIEW 2: CANVA-STYLE LIVE TEXT & EMBLEM EDITOR */}
       {viewMode === "editor" && (
-        <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Controls */}
+        <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Canva Text & Layout Studio Panel */}
           <div className="lg:col-span-5 rounded-3xl bg-[#0D111E] border border-white/10 p-6 space-y-4">
-            <div className="text-sm font-bold text-amber-300 flex items-center gap-2">
-              <Type className="w-4 h-4" /> Customize Your Company Name
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-amber-300 flex items-center gap-2">
+                <Type className="w-4 h-4" /> Canva Text &amp; Logo Editor
+              </span>
+              <button
+                type="button"
+                onClick={resetCanvaLayout}
+                className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3" /> Reset
+              </button>
             </div>
+
             <div>
-              <label className="text-[10px] font-mono uppercase text-slate-400">Company Name</label>
+              <label className="text-[10px] font-mono uppercase text-slate-400">Company Name (Inside Logo)</label>
               <input
                 type="text"
                 value={brandText}
                 onChange={(e) => setBrandText(e.target.value)}
-                placeholder="e.g. NEXVORA"
-                className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white"
+                placeholder="Type your company name..."
+                className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm font-bold text-white focus:outline-none focus:border-amber-400"
               />
             </div>
+
             <div>
-              <label className="text-[10px] font-mono uppercase text-slate-400">Tagline / Category</label>
+              <label className="text-[10px] font-mono uppercase text-slate-400">Tagline / Subtitle</label>
               <input
                 type="text"
                 value={subText}
                 onChange={(e) => setSubText(e.target.value)}
-                placeholder="e.g. GAMING / LUXURY"
-                className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white"
+                placeholder="e.g. GAMING / LUXURY / BUILDERS"
+                className="mt-1 w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400"
               />
             </div>
+
+            {/* Font Family & Style */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-slate-400">Font Style</label>
+                <select
+                  value={fontIdx}
+                  onChange={(e) => setFontIdx(Number(e.target.value))}
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-[#05060A] border border-white/15 text-xs text-white"
+                >
+                  {FONT_CHOICES.map((f, i) => (
+                    <option key={f.id} value={i}>{f.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-slate-400">Custom Color</label>
+                <div className="mt-1 flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={solidTextColor || "#F5C85B"}
+                    onChange={(e) => setSolidTextColor(e.target.value)}
+                    className="h-9 w-12 rounded-lg bg-transparent cursor-pointer"
+                  />
+                  {solidTextColor && (
+                    <button
+                      type="button"
+                      onClick={() => setSolidTextColor("")}
+                      className="text-[10px] px-2 py-1 rounded bg-white/10 text-slate-300"
+                    >
+                      Metallic
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Metallic Presets */}
             <div>
-              <label className="text-[10px] font-mono uppercase text-slate-400">Metallic Typography Color</label>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <label className="text-[10px] font-mono uppercase text-slate-400">Metallic Gradient Presets</label>
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                 {TEXT_PALETTES.map((p, idx) => (
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setTextPalIdx(idx)}
-                    className={`p-2 rounded-xl border flex items-center gap-2 text-xs ${
-                      textPalIdx === idx ? "border-amber-400 bg-white/15" : "border-white/10 bg-white/5"
+                    onClick={() => {
+                      setTextPalIdx(idx);
+                      setSolidTextColor("");
+                    }}
+                    className={`p-1.5 rounded-lg border flex items-center gap-1.5 text-[10px] ${
+                      !solidTextColor && textPalIdx === idx ? "border-amber-400 bg-white/15" : "border-white/10 bg-white/5"
                     }`}
                   >
-                    <span className="w-4 h-4 rounded-full" style={{ background: `linear-gradient(135deg, ${p.stops[0]}, ${p.stops[1]}, ${p.stops[2]})` }} />
-                    {p.name}
+                    <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{ background: `linear-gradient(135deg, ${p.stops[0]}, ${p.stops[1]}, ${p.stops[2]})` }} />
+                    <span className="truncate">{p.name.split(" ")[0]}</span>
                   </button>
                 ))}
               </div>
             </div>
+
+            {/* Canva Sliders: Font Size, Letter Spacing, Text Position, Emblem Scale */}
+            {!activeVideoUrl && (
+              <div className="space-y-2.5 pt-2 border-t border-white/10 text-[10px] font-mono text-slate-300">
+                <div>
+                  <div className="flex justify-between"><span>Text Size</span><span>{fontSize}px</span></div>
+                  <input type="range" min={42} max={120} value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                </div>
+                <div>
+                  <div className="flex justify-between"><span>Letter Spacing</span><span>{letterSpacing}px</span></div>
+                  <input type="range" min={0} max={24} value={letterSpacing} onChange={(e) => setLetterSpacing(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex justify-between"><span>Text X</span><span>{textX}</span></div>
+                    <input type="range" min={-180} max={180} value={textX} onChange={(e) => setTextX(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between"><span>Text Y</span><span>{textY}</span></div>
+                    <input type="range" min={660} max={920} value={textY} onChange={(e) => setTextY(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex justify-between"><span>Logo Size</span><span>{Math.round(emblemScale * 100)}%</span></div>
+                    <input type="range" min={0.65} max={1.25} step={0.05} value={emblemScale} onChange={(e) => setEmblemScale(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between"><span>Logo Up/Down</span><span>{emblemY}</span></div>
+                    <input type="range" min={-70} max={70} value={emblemY} onChange={(e) => setEmblemY(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-4 pt-1">
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" checked={italic} onChange={(e) => setItalic(e.target.checked)} className="accent-[#7047EB]" /> Italic
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" checked={showDivider} onChange={(e) => setShowDivider(e.target.checked)} className="accent-[#7047EB]" /> Glow Line
+                  </label>
+                </div>
+              </div>
+            )}
 
             {!activeVideoUrl ? (
               <div className="pt-2 flex gap-2">
@@ -595,7 +735,7 @@ export function NexvoraLogoStudioClient() {
                   onClick={() => setViewMode("library")}
                   className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold"
                 >
-                  Pick Another
+                  Change Logo
                 </button>
               </div>
             ) : (
@@ -609,17 +749,22 @@ export function NexvoraLogoStudioClient() {
             )}
           </div>
 
-          {/* Right Live Preview */}
+          {/* Right Crisp 1024×1024 Live Canva Preview */}
           <div className="lg:col-span-7 rounded-3xl bg-[#0D111E] border border-white/10 p-5 flex flex-col items-center">
             {activeVideoUrl ? (
-              <div className="w-full max-w-[460px] rounded-2xl overflow-hidden bg-black border border-white/15 p-3 text-center">
+              <div className="w-full max-w-[480px] rounded-2xl overflow-hidden bg-black border border-white/15 p-3 text-center">
                 <video src={activeVideoUrl} autoPlay loop muted playsInline className="w-full rounded-xl" />
                 <div
-                  className="mt-3 font-serif font-black text-3xl tracking-[0.18em]"
+                  className="mt-3 font-black text-3xl tracking-[0.18em]"
                   style={{
-                    backgroundImage: `linear-gradient(180deg, ${textPal.stops[0]}, ${textPal.stops[1]}, ${textPal.stops[2]})`,
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
+                    fontFamily: fontChoice.family,
+                    fontStyle: italic ? "italic" : "normal",
+                    backgroundImage: solidTextColor
+                      ? undefined
+                      : `linear-gradient(180deg, ${textPal.stops[0]}, ${textPal.stops[1]}, ${textPal.stops[2]})`,
+                    color: solidTextColor || undefined,
+                    WebkitBackgroundClip: solidTextColor ? undefined : "text",
+                    WebkitTextFillColor: solidTextColor ? undefined : "transparent",
                   }}
                 >
                   {brandText.toUpperCase()}
@@ -631,7 +776,7 @@ export function NexvoraLogoStudioClient() {
                 )}
               </div>
             ) : (
-              <div className="relative w-full max-w-[460px] aspect-square rounded-2xl overflow-hidden bg-[#05060A] border border-white/15 shadow-2xl">
+              <div className="relative w-full max-w-[500px] aspect-square rounded-2xl overflow-hidden bg-[#05060A] border border-white/15 shadow-2xl">
                 {previewDataUrl && <img src={previewDataUrl} alt={brandText} className="w-full h-full object-contain" />}
                 {!isPro && (
                   <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/75 border border-white/10 text-[9px] font-mono text-slate-300">
@@ -666,7 +811,7 @@ export function NexvoraLogoStudioClient() {
                   <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-amber-300">
                     <Crown className="w-3.5 h-3.5" /> NEXVORA STUDIO PRO
                   </span>
-                  <h2 className="font-serif text-3xl mt-1">Unlock All 1,000 Collage Logos</h2>
+                  <h2 className="font-serif text-3xl mt-1">Unlock All 1,000 Individual Logos</h2>
                   <p className="text-sm text-slate-300 mt-1">
                     Subscription: <strong className="text-white">₹1,000 / 2 Months</strong>{" "}
                     (<strong className="text-blue-300">$12 USD / 2 Months</strong>)
@@ -677,8 +822,8 @@ export function NexvoraLogoStudioClient() {
                 </button>
               </div>
               <ul className="grid grid-cols-2 gap-2 text-xs text-slate-200 bg-white/5 rounded-2xl p-4 border border-white/10">
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> All 1,000 Collage Logos</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Animated Video/GIF Logos</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> All 1,000 Clean Cut Logos</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Canva-Style Text Editor</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Zero Watermark Downloads</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 2048px Ultra-HD Export</li>
               </ul>
