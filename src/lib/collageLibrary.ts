@@ -17,13 +17,29 @@ export interface CollageLogoTile {
   editionLabel: string;
   cssFilter: string;
   sheet: string;
-  xPct: number;
-  yPct: number;
-  wPct: number;
-  hPct: number;
-  emblemCropTop: number;
-  emblemCropBottom: number;
+  // Exact normalized crop box (0..1) isolating ONLY the clean emblem artwork (zero numbers, zero borders, zero old text!)
+  cropX: number;
+  cropY: number;
+  cropW: number;
+  cropH: number;
   proOnly: boolean;
+}
+
+export interface CanvaTextStyle {
+  brandText: string;
+  subText: string;
+  fontFamily: string;
+  fontSize: number; // 42..120
+  letterSpacing: number; // 0..24
+  textY: number; // 650..920 (out of 1024)
+  textX: number; // -200..200 offset from center
+  emblemScale: number; // 0.65..1.25
+  emblemY: number; // -80..80
+  textColorStops: [string, string, string];
+  solidTextColor: string; // "" = use metallic gradient
+  accentColor: string;
+  italic: boolean;
+  showDivider: boolean;
 }
 
 export const ANIMATED_VIDEO_LOGOS: AnimatedVideoLogo[] = [
@@ -85,20 +101,51 @@ const FASHION_BIZ_NAMES = [
 ];
 
 const COLOR_EDITIONS = [
-  { label: "Original HD", css: "none" },
-  { label: "Royal Gold Tint", css: "sepia(0.35) saturate(1.45) contrast(1.08)" },
-  { label: "Cyber Neon", css: "hue-rotate(28deg) saturate(1.5) contrast(1.1)" },
-  { label: "Molten Fire", css: "hue-rotate(-32deg) saturate(1.6) contrast(1.08)" },
-  { label: "Arctic Blue", css: "hue-rotate(155deg) saturate(1.3) contrast(1.08)" },
+  { label: "Original HD", css: "contrast(1.1) saturate(1.12) brightness(1.03)" },
+  { label: "Royal Gold Tint", css: "sepia(0.32) saturate(1.5) contrast(1.12)" },
+  { label: "Cyber Neon", css: "hue-rotate(28deg) saturate(1.55) contrast(1.12)" },
+  { label: "Molten Fire", css: "hue-rotate(-32deg) saturate(1.6) contrast(1.12)" },
+  { label: "Arctic Blue", css: "hue-rotate(155deg) saturate(1.35) contrast(1.12)" },
 ];
 
 let cachedTiles: CollageLogoTile[] | null = null;
+
+/**
+ * Helper to compute an inset emblem-only bounding box inside a grid cell
+ * so ZERO cell numbers, ZERO grid borders, and ZERO old bottom labels appear!
+ */
+function cellEmblemBox(
+  originX: number,
+  originY: number,
+  gridW: number,
+  gridH: number,
+  cols: number,
+  rows: number,
+  col: number,
+  row: number,
+  padLeft: number,
+  padRight: number,
+  padTop: number,
+  padBottom: number
+) {
+  const cellW = gridW / cols;
+  const cellH = gridH / rows;
+  const cx = originX + col * cellW;
+  const cy = originY + row * cellH;
+  return {
+    cropX: cx + cellW * padLeft,
+    cropY: cy + cellH * padTop,
+    cropW: cellW * (1 - padLeft - padRight),
+    cropH: cellH * (1 - padTop - padBottom),
+  };
+}
 
 export function getCollage1000Tiles(): CollageLogoTile[] {
   if (cachedTiles) return cachedTiles;
 
   const base: Omit<CollageLogoTile, "id" | "editionLabel" | "cssFilter" | "proOnly">[] = [];
 
+  // 0. Flagship Full HD Royal Golden Lion (clean emblem only, zero old ROYAL text)
   base.push({
     key: "royal-hd",
     name: "ROYAL Golden Crowned Lion HD",
@@ -106,55 +153,49 @@ export function getCollage1000Tiles(): CollageLogoTile[] {
     defaultTag: "LUXURY EDITION",
     category: "Fashion & Luxury",
     sheet: "/assets/logo-collages/royal-lion-hd.jpg",
-    xPct: 0,
-    yPct: 0,
-    wPct: 1,
-    hPct: 1,
-    emblemCropTop: 0.04,
-    emblemCropBottom: 0.67,
+    cropX: 0.16,
+    cropY: 0.04,
+    cropW: 0.68,
+    cropH: 0.64,
   });
 
+  // 1. 50 Gaming Logos (gaming-50.jpg: 10×5 grid — inset skips top-left number & bottom text!)
   for (let i = 0; i < 50; i++) {
     const col = i % 10;
     const row = Math.floor(i / 10);
+    const box = cellEmblemBox(0, 0, 1, 1, 10, 5, col, row, 0.12, 0.08, 0.14, 0.30);
     base.push({
       key: `gaming-${i + 1}`,
-      name: `${GAMING_NAMES[i]} Gaming Logo`,
+      name: `${GAMING_NAMES[i]} Gaming`,
       defaultBrand: GAMING_NAMES[i],
       defaultTag: "GAMING",
       category: "Gaming & Esports",
       sheet: "/assets/logo-collages/gaming-50.jpg",
-      xPct: col * 0.1,
-      yPct: row * 0.2,
-      wPct: 0.1,
-      hPct: 0.2,
-      emblemCropTop: 0.14,
-      emblemCropBottom: 0.72,
+      ...box,
     });
   }
 
+  // 2. 50 Real Estate & Builders Logos (realestate-50.jpg: 10×5 grid — inset skips top-left number & bottom text!)
   for (let i = 0; i < 50; i++) {
     const col = i % 10;
     const row = Math.floor(i / 10);
+    const box = cellEmblemBox(0, 0, 1, 1, 10, 5, col, row, 0.11, 0.09, 0.14, 0.39);
     base.push({
       key: `realestate-${i + 1}`,
-      name: `${REAL_ESTATE_NAMES[i]} Real Estate`,
+      name: `${REAL_ESTATE_NAMES[i]}`,
       defaultBrand: REAL_ESTATE_NAMES[i],
       defaultTag: "REAL ESTATE",
       category: "Real Estate & Builders",
       sheet: "/assets/logo-collages/realestate-50.jpg",
-      xPct: col * 0.1,
-      yPct: row * 0.2,
-      wPct: 0.1,
-      hPct: 0.2,
-      emblemCropTop: 0.14,
-      emblemCropBottom: 0.62,
+      ...box,
     });
   }
 
+  // 3. 50 Food & Coffee Logos (food-fashion-100.jpg left half: 10×5 grid in y 0.335..0.985)
   for (let i = 0; i < 50; i++) {
     const col = i % 10;
     const row = Math.floor(i / 10);
+    const box = cellEmblemBox(0.004, 0.338, 0.488, 0.645, 10, 5, col, row, 0.15, 0.12, 0.18, 0.36);
     base.push({
       key: `food-${i + 1}`,
       name: `${FOOD_COFFEE_NAMES[i]}`,
@@ -162,18 +203,15 @@ export function getCollage1000Tiles(): CollageLogoTile[] {
       defaultTag: "FOOD & COFFEE",
       category: "Food & Coffee",
       sheet: "/assets/logo-collages/food-fashion-100.jpg",
-      xPct: col * 0.0495,
-      yPct: 0.335 + row * 0.13,
-      wPct: 0.0495,
-      hPct: 0.13,
-      emblemCropTop: 0.16,
-      emblemCropBottom: 0.66,
+      ...box,
     });
   }
 
+  // 4. 50 Fashion & Business Logos (food-fashion-100.jpg right half: 10×5 grid in y 0.335..0.985)
   for (let i = 0; i < 50; i++) {
     const col = i % 10;
     const row = Math.floor(i / 10);
+    const box = cellEmblemBox(0.506, 0.338, 0.490, 0.645, 10, 5, col, row, 0.15, 0.12, 0.18, 0.36);
     base.push({
       key: `fashion-${i + 1}`,
       name: `${FASHION_BIZ_NAMES[i]}`,
@@ -181,12 +219,7 @@ export function getCollage1000Tiles(): CollageLogoTile[] {
       defaultTag: "FASHION & LUXURY",
       category: "Fashion & Luxury",
       sheet: "/assets/logo-collages/food-fashion-100.jpg",
-      xPct: 0.505 + col * 0.0495,
-      yPct: 0.335 + row * 0.13,
-      wPct: 0.0495,
-      hPct: 0.13,
-      emblemCropTop: 0.16,
-      emblemCropBottom: 0.66,
+      ...box,
     });
   }
 
@@ -200,7 +233,7 @@ export function getCollage1000Tiles(): CollageLogoTile[] {
         id: `NX-${String(num).padStart(4, "0")}`,
         editionLabel: ed.label,
         cssFilter: ed.css,
-        proOnly: num > 12, // First 12 real collage logos free to try; all 1,000 unlocked with ₹1,000 / 2-Mo Pro!
+        proOnly: num > 12,
       });
       num++;
     }
@@ -209,24 +242,19 @@ export function getCollage1000Tiles(): CollageLogoTile[] {
   return out;
 }
 
-export function renderCollageTileToCanvas(opts: {
+/**
+ * Renders an individual isolated emblem + Canva-style editable text onto a crisp HD canvas.
+ * - Cleanly isolates the emblem with radial feathering so there are ZERO boxy borders or numbers.
+ * - Applies clarity enhancement (contrast + saturation + crisp smoothing).
+ * - Renders user's custom Canva-style Company Name & Tagline at exact position, font, spacing, color.
+ */
+export function renderCanvaCollageLogo(opts: {
   tile: CollageLogoTile;
-  brandText: string;
-  subText: string;
-  textColorStops: [string, string, string];
-  accentColor: string;
+  textStyle: CanvaTextStyle;
   includeBackWatermark: boolean;
   size?: number;
 }): Promise<string> {
-  const {
-    tile,
-    brandText,
-    subText,
-    textColorStops,
-    accentColor,
-    includeBackWatermark,
-    size = 1024,
-  } = opts;
+  const { tile, textStyle, includeBackWatermark, size = 1024 } = opts;
 
   return new Promise((resolve) => {
     const img = new Image();
@@ -234,15 +262,24 @@ export function renderCollageTileToCanvas(opts: {
     img.onload = async () => {
       const W = size;
       const H = size;
+      const scaleF = size / 1024;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext("2d")!;
 
+      // Pure obsidian background
       ctx.fillStyle = "#05060A";
       ctx.fillRect(0, 0, W, H);
 
-      // FREE DOWNLOAD ONLY: Draw NEXVORA N Logo watermark behind the logo
+      // Subtle studio spotlight glow behind emblem
+      const spot = ctx.createRadialGradient(W / 2, H * 0.4, W * 0.04, W / 2, H * 0.4, W * 0.44);
+      spot.addColorStop(0, `${textStyle.accentColor}26`);
+      spot.addColorStop(1, "rgba(5,6,10,0)");
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, W, H);
+
+      // FREE DOWNLOAD ONLY: NEXVORA N Logo watermark behind the emblem
       if (includeBackWatermark) {
         const wmSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="512" height="512">
           <ellipse cx="24" cy="24" rx="19" ry="10.5" transform="rotate(-24 24 24)" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
@@ -259,79 +296,94 @@ export function renderCollageTileToCanvas(opts: {
           });
           ctx.save();
           ctx.globalAlpha = 0.2;
-          ctx.translate(W / 2, H * 0.45);
+          ctx.translate(W / 2, H * 0.46);
           ctx.rotate(-0.22);
           ctx.drawImage(wmImg, -W * 0.34, -W * 0.34, W * 0.68, W * 0.68);
           ctx.restore();
         } catch {}
       }
 
-      // Slice exact emblem from collage sheet (skipping top-left cell number & bottom text)
-      const cellX = img.naturalWidth * tile.xPct;
-      const cellY = img.naturalHeight * tile.yPct;
-      const cellW = img.naturalWidth * tile.wPct;
-      const cellH = img.naturalHeight * tile.hPct;
+      // Draw cleanly cut individual emblem onto an offscreen canvas with soft oval edge feathering
+      const sx = img.naturalWidth * tile.cropX;
+      const sy = img.naturalHeight * tile.cropY;
+      const sw = img.naturalWidth * tile.cropW;
+      const sh = img.naturalHeight * tile.cropH;
 
-      const sx = cellX + cellW * 0.08;
-      const sy = cellY + cellH * tile.emblemCropTop;
-      const sw = cellW * 0.84;
-      const sh = cellH * (tile.emblemCropBottom - tile.emblemCropTop);
-
-      if (tile.cssFilter && tile.cssFilter !== "none") {
-        ctx.filter = tile.cssFilter;
-      }
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-
-      const maxW = W * 0.78;
-      const maxH = H * 0.68;
-      const ratio = Math.min(maxW / sw, maxH / sh);
+      const baseBox = W * 0.66 * textStyle.emblemScale;
+      const ratio = Math.min(baseBox / sw, baseBox / sh);
       const dw = Math.round(sw * ratio);
       const dh = Math.round(sh * ratio);
       const dx = Math.round((W - dw) / 2);
-      const dy = Math.round(H * 0.05 + (maxH - dh) / 2);
+      const dy = Math.round(H * 0.06 + (H * 0.64 - dh) / 2 + textStyle.emblemY * scaleF);
 
-      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
-      ctx.filter = "none";
+      const off = document.createElement("canvas");
+      off.width = dw;
+      off.height = dh;
+      const octx = off.getContext("2d")!;
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = "high";
+      octx.filter = tile.cssFilter || "contrast(1.1) saturate(1.12) brightness(1.03)";
+      octx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+      octx.filter = "none";
 
-      // Soft bottom vignette
-      const fade = ctx.createLinearGradient(0, H * 0.65, 0, H);
-      fade.addColorStop(0, "rgba(5,6,10,0)");
-      fade.addColorStop(0.55, "rgba(5,6,10,0.9)");
-      fade.addColorStop(1, "#05060A");
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, H * 0.65, W, H * 0.35);
+      // Soft radial mask around edges so emblem blends seamlessly into #05060A with zero rectangular box edges
+      octx.globalCompositeOperation = "destination-in";
+      const mask = octx.createRadialGradient(dw / 2, dh / 2, Math.min(dw, dh) * 0.32, dw / 2, dh / 2, Math.max(dw, dh) * 0.56);
+      mask.addColorStop(0, "rgba(0,0,0,1)");
+      mask.addColorStop(0.78, "rgba(0,0,0,0.96)");
+      mask.addColorStop(1, "rgba(0,0,0,0)");
+      octx.fillStyle = mask;
+      octx.fillRect(0, 0, dw, dh);
 
-      // Crisp metallic bottom Company Name & Tagline
-      const cleanBrand = (brandText || tile.defaultBrand).trim().toUpperCase().slice(0, 22);
-      const cleanSub = (subText || tile.defaultTag).trim().toUpperCase().slice(0, 32);
+      ctx.drawImage(off, dx, dy);
+
+      // Canva-Style Live Editable Brand Name & Tagline Typography
+      const cleanBrand = (textStyle.brandText || "").trim().toUpperCase().slice(0, 26);
+      const cleanSub = (textStyle.subText || "").trim().toUpperCase().slice(0, 38);
+      const tx = W / 2 + textStyle.textX * scaleF;
+      const ty = textStyle.textY * scaleF;
+      const fontPx = Math.round(textStyle.fontSize * scaleF);
 
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const grad = ctx.createLinearGradient(0, H * 0.77, 0, H * 0.86);
-      grad.addColorStop(0, textColorStops[0]);
-      grad.addColorStop(0.55, textColorStops[1]);
-      grad.addColorStop(1, textColorStops[2]);
 
-      ctx.font = `900 ${Math.round(W * 0.082)}px Georgia, serif`;
-      ctx.fillStyle = grad;
-      ctx.shadowColor = "rgba(0,0,0,0.95)";
-      ctx.shadowBlur = 18;
-      ctx.fillText(cleanBrand, W / 2, H * 0.82, W * 0.9);
+      if (cleanBrand) {
+        ctx.font = `${textStyle.italic ? "italic " : ""}900 ${fontPx}px ${textStyle.fontFamily}`;
+        ctx.shadowColor = "rgba(0,0,0,0.95)";
+        ctx.shadowBlur = 18 * scaleF;
 
-      if (cleanSub) {
-        ctx.font = `700 ${Math.round(W * 0.022)}px monospace`;
-        ctx.fillStyle = accentColor;
-        ctx.fillText(cleanSub, W / 2, H * 0.895, W * 0.88);
+        if (textStyle.solidTextColor) {
+          ctx.fillStyle = textStyle.solidTextColor;
+        } else {
+          const grad = ctx.createLinearGradient(0, ty - fontPx * 0.55, 0, ty + fontPx * 0.55);
+          grad.addColorStop(0, textStyle.textColorStops[0]);
+          grad.addColorStop(0.55, textStyle.textColorStops[1]);
+          grad.addColorStop(1, textStyle.textColorStops[2]);
+          ctx.fillStyle = grad;
+        }
+
+        // Draw with custom letter spacing
+        drawSpacedText(ctx, cleanBrand, tx, ty, textStyle.letterSpacing * scaleF, W * 0.9);
       }
 
-      const lineGrad = ctx.createLinearGradient(W * 0.22, H * 0.94, W * 0.78, H * 0.94);
-      lineGrad.addColorStop(0, "transparent");
-      lineGrad.addColorStop(0.5, accentColor);
-      lineGrad.addColorStop(1, "transparent");
-      ctx.fillStyle = lineGrad;
-      ctx.fillRect(W * 0.22, H * 0.94, W * 0.56, Math.max(2, W * 0.003));
+      if (cleanSub) {
+        const subPx = Math.round(22 * scaleF);
+        ctx.shadowBlur = 8 * scaleF;
+        ctx.font = `700 ${subPx}px monospace`;
+        ctx.fillStyle = textStyle.accentColor;
+        drawSpacedText(ctx, cleanSub, tx, ty + fontPx * 0.72, 6 * scaleF, W * 0.88);
+      }
+
+      if (textStyle.showDivider && (cleanBrand || cleanSub)) {
+        const lineY = ty + fontPx * (cleanSub ? 1.12 : 0.72);
+        const lg = ctx.createLinearGradient(tx - W * 0.26, lineY, tx + W * 0.26, lineY);
+        lg.addColorStop(0, "transparent");
+        lg.addColorStop(0.5, textStyle.accentColor);
+        lg.addColorStop(1, "transparent");
+        ctx.fillStyle = lg;
+        ctx.fillRect(tx - W * 0.26, lineY, W * 0.52, Math.max(2, 3 * scaleF));
+      }
       ctx.restore();
 
       resolve(canvas.toDataURL("image/png", 1.0));
@@ -339,4 +391,32 @@ export function renderCollageTileToCanvas(opts: {
     img.onerror = () => resolve("");
     img.src = tile.sheet;
   });
+}
+
+function drawSpacedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  y: number,
+  spacing: number,
+  maxWidth: number
+) {
+  if (!spacing || spacing <= 0) {
+    ctx.fillText(text, centerX, y, maxWidth);
+    return;
+  }
+  const chars = Array.from(text);
+  const widths = chars.map((c) => ctx.measureText(c).width);
+  const totalWidth = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  const scaleX = totalWidth > maxWidth ? maxWidth / totalWidth : 1;
+
+  ctx.save();
+  ctx.translate(centerX, y);
+  ctx.scale(scaleX, 1);
+  let curX = -totalWidth / 2;
+  for (let i = 0; i < chars.length; i++) {
+    ctx.fillText(chars[i], curX + widths[i] / 2, 0);
+    curX += widths[i] + spacing;
+  }
+  ctx.restore();
 }
