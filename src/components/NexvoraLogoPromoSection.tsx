@@ -32,11 +32,12 @@ export function NexvoraLogoPromoSection() {
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              Try <strong className="text-white">NEXVORA.Logo</strong> — our own
-              AI Logo Generator Studio. Start free with 3 daily AI generations
-              and instant PNG download (with NEXVORA watermark), or unlock{" "}
-              <strong className="text-amber-300">Pro for ₹1,000 ($12 USD)</strong>{" "}
-              for unlimited watermark-free 2K HD &amp; Vector SVG downloads.
+              Try <strong className="text-white">NEXVORA STUDIO</strong> — our Canva-level
+              AI Logo &amp; Design Studio. Start free with 3 daily AI generations
+              (NEXVORA N watermark added behind downloaded logo), or subscribe to{" "}
+              <strong className="text-amber-300">Pro for ₹1,000 / 2 Months ($12 USD)</strong>{" "}
+              to unlock our <strong className="text-white">1,080+ Editable Logo Library</strong>,
+              unlimited AI, and zero-watermark 2K HD &amp; Vector SVG exports.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -107,16 +108,19 @@ export function NexvoraLogoPromoSection() {
                 </div>
                 <div className="font-display text-3xl font-bold mt-2">
                   ₹1,000{" "}
-                  <span className="text-sm font-normal text-blue-200">
-                    / $12 USD
+                  <span className="text-xs font-normal text-blue-200">
+                    / 2 Months ($12 USD)
                   </span>
                 </div>
                 <ul className="mt-5 space-y-2.5 text-xs text-blue-100">
                   <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-400" />1,080+ Canva-Style Logo Library
+                  </li>
+                  <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-400" />Unlimited AI Logo Generations
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-400" />100% No Watermark
+                    <Check className="w-4 h-4 text-emerald-400" />100% Zero Watermark · 2K &amp; SVG
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-400" />2K Transparent PNG + Vector SVG
