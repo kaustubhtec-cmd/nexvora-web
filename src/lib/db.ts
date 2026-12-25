@@ -144,67 +144,88 @@ function seedInitialData(db: DatabaseSync) {
   if (pricingCount.count === 0) {
     const packages = [
       {
-        id: "simple-website",
-        name: "Simple Website",
-        tagline: "Clean, fast, responsive website to launch your brand online.",
-        price: "₹25,000",
-        billing_note: "$157.58 USD · Starting Price",
-        pages: "Up to 5 Custom Pages",
-        responsive_design: "Mobile, Tablet & Desktop",
-        custom_branding: "Brand Colors & Clean Typography",
-        animations: "Subtle Hover & Scroll Transitions",
-        hosting_setup: "Domain + SSL + Fast CDN Deploy",
-        delivery_estimate: "5 – 7 Business Days",
+        id: "starter-10k",
+        name: "Basic Starter",
+        tagline: "Simple, clean starter website to get your business online quickly.",
+        price: "₹10,000",
+        billing_note: "$120 USD · Entry Starter",
+        pages: "1 – 3 Essential Pages",
+        responsive_design: "Mobile & Desktop Ready",
+        custom_branding: "Clean Layout + Logo & Brand Colors",
+        animations: "Basic Smooth Hover Effects",
+        hosting_setup: "Standard SSL + Live Deployment",
+        delivery_estimate: "3 – 5 Days",
         features: [
-          "SEO-ready semantic structure",
-          "WhatsApp & Contact Lead Form",
-          "Fast loading performance",
-          "30 Days Post-Launch Support",
+          "Clean starter business / portfolio site",
+          "Contact inquiry form included",
+          "Mobile-friendly responsive layout",
+          "15 Days Basic Post-Launch Support",
         ],
         highlighted: 0,
         sort_order: 1,
       },
       {
+        id: "simple-website",
+        name: "Growth Website",
+        tagline: "Richer custom UI/UX, more pages & smooth animations — a clear step up from Starter.",
+        price: "₹25,000",
+        billing_note: "$157.58 USD · Better UI/UX",
+        pages: "Up to 6 Custom Pages",
+        responsive_design: "Mobile, Tablet & Desktop Optimized",
+        custom_branding: "Custom Brand UI System & Typography",
+        animations: "Smooth Scroll & Interactive Transitions",
+        hosting_setup: "Domain + SSL + High-Speed Edge CDN",
+        delivery_estimate: "5 – 7 Days",
+        features: [
+          "Everything in ₹10,000 + upgraded UI/UX",
+          "Interactive gallery & custom lead forms",
+          "Full SEO & 95+ speed optimization",
+          "30 Days Post-Launch Support",
+        ],
+        highlighted: 0,
+        sort_order: 2,
+      },
+      {
         id: "effects-animation",
         name: "Animation & UI/UX",
-        tagline: "Enhanced UI/UX design with smooth interactive effects & animations.",
+        tagline: "Our #1 most selling package — enhanced UI/UX design with smooth interactive effects & animations.",
         price: "₹45,000",
-        billing_note: "$283.64 USD · One-time",
+        billing_note: "$283.64 USD · Most Selling",
         pages: "Up to 8 Custom Pages",
         responsive_design: "Fluid Multi-Device Responsive UX",
         custom_branding: "Tailored UI/UX Visual System",
         animations: "Smooth Effects & Scroll Animations",
         hosting_setup: "Managed Cloud Hosting + SSL",
-        delivery_estimate: "8 – 12 Business Days",
+        delivery_estimate: "1 Week",
         features: [
           "Interactive product / demo gallery",
-          "Custom micro-interactions",
+          "Custom micro-interactions & motion",
           "Technical SEO & Speed Optimization",
-          "WhatsApp & Inquiry Integration",
+          "Direct Inquiry & Admin Lead Alerts",
         ],
-        highlighted: 0,
-        sort_order: 2,
+        highlighted: 1,
+        sort_order: 3,
       },
       {
         id: "professional-website",
         name: "Professional Website",
         tagline: "High-converting professional flagship built for growing businesses.",
         price: "₹65,000",
-        billing_note: "$409.71 USD · Most Popular",
+        billing_note: "$409.71 USD · Business Flagship",
         pages: "Up to 12 Custom Pages + Admin",
         responsive_design: "Bespoke Adaptive UX Across Devices",
         custom_branding: "Complete Brand UI Kit & Art Direction",
         animations: "Cinematic Motion & Interactive Cards",
         hosting_setup: "Managed Edge Hosting + Analytics",
-        delivery_estimate: "12 – 18 Business Days",
+        delivery_estimate: "1 Week",
         features: [
           "Private Admin Dashboard Included",
           "Database Lead & Inquiry Manager",
           "Advanced SEO & Conversion Funnels",
           "60 Days Priority Support",
         ],
-        highlighted: 1,
-        sort_order: 3,
+        highlighted: 0,
+        sort_order: 4,
       },
       {
         id: "premium-luxury-uiux",
@@ -225,7 +246,7 @@ function seedInitialData(db: DatabaseSync) {
           "90 Days Concierge Maintenance",
         ],
         highlighted: 0,
-        sort_order: 4,
+        sort_order: 5,
       },
     ];
 
@@ -254,6 +275,82 @@ function seedInitialData(db: DatabaseSync) {
         p.highlighted,
         p.sort_order
       );
+    }
+  } else {
+    // Ensure existing databases also receive the ₹10,000 starter tier, upgraded ₹25,000 tier, and ₹45,000 Most Selling highlight
+    const has10k = db
+      .prepare("SELECT id FROM pricing_packages WHERE id = 'starter-10k'")
+      .get();
+    if (!has10k) {
+      db.prepare(
+        `INSERT INTO pricing_packages (
+          id, name, tagline, price, billing_note, pages, responsive_design,
+          custom_branding, animations, hosting_setup, delivery_estimate,
+          features, highlighted, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        "starter-10k",
+        "Basic Starter",
+        "Simple, clean starter website to get your business online quickly.",
+        "₹10,000",
+        "$120 USD · Entry Starter",
+        "1 – 3 Essential Pages",
+        "Mobile & Desktop Ready",
+        "Clean Layout + Logo & Brand Colors",
+        "Basic Smooth Hover Effects",
+        "Standard SSL + Live Deployment",
+        "3 – 5 Days",
+        JSON.stringify([
+          "Clean starter business / portfolio site",
+          "Contact inquiry form included",
+          "Mobile-friendly responsive layout",
+          "15 Days Basic Post-Launch Support",
+        ]),
+        0,
+        1
+      );
+      db.prepare(
+        `UPDATE pricing_packages SET
+          name = 'Growth Website',
+          tagline = 'Richer custom UI/UX, more pages & smooth animations — a clear step up from Starter.',
+          billing_note = '$157.58 USD · Better UI/UX',
+          pages = 'Up to 6 Custom Pages',
+          responsive_design = 'Mobile, Tablet & Desktop Optimized',
+          custom_branding = 'Custom Brand UI System & Typography',
+          animations = 'Smooth Scroll & Interactive Transitions',
+          hosting_setup = 'Domain + SSL + High-Speed Edge CDN',
+          delivery_estimate = '5 – 7 Days',
+          features = ?,
+          highlighted = 0,
+          sort_order = 2
+        WHERE id = 'simple-website'`
+      ).run(
+        JSON.stringify([
+          "Everything in ₹10,000 + upgraded UI/UX",
+          "Interactive gallery & custom lead forms",
+          "Full SEO & 95+ speed optimization",
+          "30 Days Post-Launch Support",
+        ])
+      );
+      db.prepare(
+        `UPDATE pricing_packages SET
+          tagline = 'Our #1 most selling package — enhanced UI/UX design with smooth interactive effects & animations.',
+          billing_note = '$283.64 USD · Most Selling',
+          delivery_estimate = '1 Week',
+          highlighted = 1,
+          sort_order = 3
+        WHERE id = 'effects-animation'`
+      ).run();
+      db.prepare(
+        `UPDATE pricing_packages SET
+          billing_note = '$409.71 USD · Business Flagship',
+          highlighted = 0,
+          sort_order = 4
+        WHERE id = 'professional-website'`
+      ).run();
+      db.prepare(
+        `UPDATE pricing_packages SET highlighted = 0, sort_order = 5 WHERE id = 'premium-luxury-uiux'`
+      ).run();
     }
   }
 
