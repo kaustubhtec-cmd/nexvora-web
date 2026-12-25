@@ -8,6 +8,7 @@ import { DiagonalStackSection } from "./DiagonalStackSection";
 import { BriefAndOrbitalSection } from "./BriefAndOrbitalSection";
 import { RoyalWorkAndMobileSection } from "./RoyalWorkAndMobileSection";
 import { ServicesSection } from "./ServicesSection";
+import { NexvoraLogoPromoSection } from "./NexvoraLogoPromoSection";
 import { PricingSection } from "./PricingSection";
 import { ContactSection } from "./ContactSection";
 import { Footer } from "./Footer";
@@ -76,7 +77,10 @@ export function AgencyExperience({
           onRequestSimilar={handleRequestSimilar}
         />
 
-        {/* 5. Your 6 Core Services */}
+        {/* 5. NEXVORA.Logo — AI Logo Generator Studio Section */}
+        <NexvoraLogoPromoSection />
+
+        {/* 6. Your 6 Core Services */}
         <ServicesSection />
 
         {/* 6. Your 4 Editable INR/USD Pricing Tiers */}
