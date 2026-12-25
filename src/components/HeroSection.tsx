@@ -37,12 +37,12 @@ export function HeroSection({ featuredProjects }: HeroSectionProps) {
             NEXVORA Web · Build Beyond Digital
           </p>
           <h1 className="font-serif text-[clamp(3.4rem,8.8vw,8.2rem)] leading-[0.94] tracking-[-0.025em] text-[#111216]">
-            Digital <em className="italic font-normal">flagships</em>
-            <span className="block mt-1">built to convert.</span>
+            Modern <em className="italic font-normal">websites</em>
+            <span className="block mt-1">built to grow.</span>
           </h1>
           <p className="mt-4 text-xs sm:text-sm font-sans text-slate-500 max-w-lg mx-auto leading-relaxed">
-            Bespoke web architecture, interactive UI/UX, and full-stack launches
-            for ambitious businesses, startups, and modern brands.
+            Clean, fast, and custom websites for businesses, startups, and
+            personal brands — designed to bring you more customers.
           </p>
         </motion.div>
 
