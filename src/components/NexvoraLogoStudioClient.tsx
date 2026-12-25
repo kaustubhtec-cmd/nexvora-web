@@ -187,15 +187,31 @@ function buildLogoSvg({
         <text x="256" y="328" text-anchor="middle" font-family="Space Grotesk, system-ui, sans-serif" font-weight="800" font-size="38" letter-spacing="5" fill="${palette.text}">${cleanBrand}</text>
         <text x="256" y="362" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="4.5" fill="${palette.accent}">${cleanTag}</text>`;
 
+  const nexvoraNMark = (cx: number, cy: number, scale: number, opacity: number, rot = -18) => `
+    <g transform="translate(${cx}, ${cy}) rotate(${rot}) scale(${scale}) translate(-24, -24)" opacity="${opacity}">
+      <path d="M4 12H10L13 15M44 36H38L35 33M38 6H42V10" stroke="${palette.text}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+      <circle cx="4" cy="12" r="1.9" fill="${palette.accent}"/>
+      <circle cx="44" cy="36" r="1.9" fill="${palette.text}"/>
+      <ellipse cx="24" cy="24" rx="19" ry="10.5" transform="rotate(-24 24 24)" fill="none" stroke="${palette.text}" stroke-width="1.9"/>
+      <path d="M14 33V15L29.5 33V15" fill="none" stroke="${palette.text}" stroke-width="3.8" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M16.5 17.5L27 29.8" fill="none" stroke="${palette.accent}" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M39 7L40.2 10.8L44 12L40.2 13.2L39 17L37.8 13.2L34 12L37.8 10.8L39 7Z" fill="${palette.accent}"/>
+    </g>`;
+
   const watermarkLayer = watermarked
     ? `
-      <g opacity="0.22" transform="rotate(-26 256 256)">
-        <text x="256" y="130" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="800" font-size="32" letter-spacing="8" fill="${palette.text}">NEXVORA.LOGO</text>
-        <text x="256" y="265" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="800" font-size="38" letter-spacing="10" fill="${palette.accent}">NEXVORA.LOGO</text>
-        <text x="256" y="400" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="800" font-size="32" letter-spacing="8" fill="${palette.text}">NEXVORA.LOGO</text>
-      </g>
-      <rect x="136" y="460" width="240" height="28" rx="14" fill="#0A0C10" opacity="0.82"/>
-      <text x="256" y="479" text-anchor="middle" font-family="monospace" font-size="11" letter-spacing="2" fill="#FFFFFF">FREE · NEXVORA.LOGO</text>`
+      ${nexvoraNMark(256, 248, 3.8, 0.22, -14)}
+      ${nexvoraNMark(102, 108, 1.55, 0.16, -20)}
+      ${nexvoraNMark(410, 392, 1.55, 0.16, -20)}
+      <g transform="translate(152, 456)">
+        <rect x="0" y="0" width="208" height="32" rx="16" fill="#0A0C10" opacity="0.86"/>
+        <g transform="translate(14, 4) scale(0.5)">
+          <ellipse cx="24" cy="24" rx="19" ry="10.5" transform="rotate(-24 24 24)" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+          <path d="M14 33V15L29.5 33V15" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="square"/>
+          <path d="M16.5 17.5L27 29.8" fill="none" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <text x="118" y="20" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" letter-spacing="2" fill="#FFFFFF">NEXVORA.LOGO</text>
+      </g>`
     : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
