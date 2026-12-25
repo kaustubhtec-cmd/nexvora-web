@@ -94,3 +94,16 @@ body {
   background: #cbd5e1;
   border-radius: 9999px;
 }
+
+/* Block printing / Save-as-PDF screenshots */
+@media print {
+  html,
+  body {
+    display: none !important;
+  }
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
