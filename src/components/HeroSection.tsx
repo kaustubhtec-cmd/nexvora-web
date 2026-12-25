@@ -36,9 +36,8 @@ export function HeroSection({ featuredProjects }: HeroSectionProps) {
           <p className="mb-4 text-[11px] font-mono uppercase tracking-[0.24em] text-[#2563EB] font-semibold">
             NEXVORA Web · Build Beyond Digital
           </p>
-          <h1 className="font-serif text-[clamp(3.4rem,8.8vw,8.2rem)] leading-[0.94] tracking-[-0.025em] text-[#111216]">
-            Crazy good <em className="italic font-normal">websites</em>
-            <span className="block mt-1">that steal the show.</span>
+          <h1 className="font-serif text-[clamp(3.6rem,9.4vw,8.8rem)] leading-[0.94] tracking-[-0.025em] text-[#111216]">
+            Some crazy <em className="italic font-normal">projects.</em>
           </h1>
           <p className="mt-4 text-xs sm:text-sm font-sans text-slate-500 max-w-lg mx-auto leading-relaxed">
             Bold designs, wild animations, and lightning-fast websites that make
