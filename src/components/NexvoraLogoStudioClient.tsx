@@ -40,6 +40,12 @@ import {
   type ManifestTemplate,
 } from "@/lib/svgTemplateEditor";
 import { STUDIO_THEMES, buildStudioLogoSvg, detectIconKind, type IconKind } from "@/lib/logoLibrary";
+import {
+  CinematicLogoCanvas,
+  CINEMA_LOGO_PRESETS,
+  exportCinematicLogoRaster,
+  type CinemaLogoPreset,
+} from "./CinematicLogoCanvas";
 
 const QUICK_PROMPTS = [
   "minimalist geometric owl logo",
@@ -156,7 +162,8 @@ export function NexvoraLogoStudioClient() {
   const [aiStyle, setAiStyle] = useState<string>("Luxury");
   const [aiConcepts, setAiConcepts] = useState<AiConcept[]>([]);
   const [activeConceptIdx, setActiveConceptIdx] = useState(0);
-  const [editorMode, setEditorMode] = useState<"template" | "ai">("template");
+  const [editorMode, setEditorMode] = useState<"cinema" | "template" | "ai">("cinema");
+  const [activeCinemaPreset, setActiveCinemaPreset] = useState<CinemaLogoPreset>(CINEMA_LOGO_PRESETS[0]);
   const [aiIconKind, setAiIconKind] = useState<IconKind>("lion");
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -208,7 +215,7 @@ export function NexvoraLogoStudioClient() {
         setManifest(data);
         setManifestLoading(false);
         if (data.templates?.length > 0) {
-          loadTemplateIntoEditor(data.templates[0], false);
+          setActiveTemplate(data.templates[0]);
         }
       })
       .catch(() => setManifestLoading(false));
@@ -455,8 +462,22 @@ export function NexvoraLogoStudioClient() {
   // Export PNG / Transparent PNG / JPG
   // Free Plan -> NEXVORA N Logo watermark placed BEHIND the logo ONLY on download!
   // Pro Plan -> 100% Zero Watermark, 2048px HD!
-  const exportRaster = (format: "png" | "png-transparent" | "jpg") => {
+  const exportRaster = async (format: "png" | "png-transparent" | "jpg") => {
     setShowExportMenu(false);
+    if (editorMode === "cinema") {
+      const filename = await exportCinematicLogoRaster({
+        preset: activeCinemaPreset,
+        brandText,
+        subText,
+        format: format === "jpg" ? "jpg" : "png",
+        isPro,
+      });
+      setDownloadToast(
+        `${filename} (${isPro ? "2K Pro · Zero Watermark" : "Free · NEXVORA N Watermark Behind Logo"})`
+      );
+      setTimeout(() => setDownloadToast(null), 4500);
+      return;
+    }
     const transparent = format === "png-transparent";
     const includeBackWatermark = !isPro;
 
@@ -903,6 +924,50 @@ export function NexvoraLogoStudioClient() {
 
               {/* Scrollable SVG Preview Grid */}
               <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                {/* Flagship 3D Animated High-Graphic Collection */}
+                <div className="space-y-2 pb-3 border-b border-white/10">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> 3D Animated High-Graphic Logos
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CINEMA_LOGO_PRESETS.map((cp) => {
+                      const locked = Boolean(cp.proOnly && !isPro);
+                      return (
+                        <button
+                          key={cp.id}
+                          type="button"
+                          onClick={() => {
+                            if (locked) {
+                              setShowUpgradeModal(true);
+                              return;
+                            }
+                            setActiveCinemaPreset(cp);
+                            setBrandText(cp.defaultBrand);
+                            setSubText(cp.defaultSub);
+                            setEditorMode("cinema");
+                            showNotice(`Loaded 3D Animated "${cp.name}"`);
+                          }}
+                          className={`group relative rounded-xl overflow-hidden border p-1.5 bg-[#05060A] text-left transition ${
+                            editorMode === "cinema" && activeCinemaPreset.id === cp.id
+                              ? "border-amber-400 ring-1 ring-amber-400/40"
+                              : "border-white/10 hover:border-[#7047EB]"
+                          }`}
+                        >
+                          <div className="aspect-[4/3] w-full flex items-center justify-center bg-[#05060A]">
+                            <img src={cp.imageUrl} alt={cp.name} className="w-full h-full object-contain" />
+                          </div>
+                          {locked && (
+                            <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-black/85 border border-amber-300/40 text-[8px] font-mono font-bold text-amber-300">
+                              PRO
+                            </span>
+                          )}
+                          <div className="mt-1 text-[10px] font-semibold text-white truncate">{cp.name}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {manifestLoading ? (
                   <div className="text-xs text-slate-400 text-center py-8">Loading 1,000 SVG templates...</div>
                 ) : filteredTemplates.length === 0 ? (
@@ -1218,7 +1283,11 @@ export function NexvoraLogoStudioClient() {
           <div className="w-full h-9 border-b border-white/10 bg-[#0D111C]/90 px-4 flex items-center justify-between gap-3 text-[11px] shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <span className="font-mono text-[10px] text-slate-400 shrink-0">
-                {editorMode === "template" && activeTemplate ? `${activeTemplate.id} · ${activeTemplate.category}` : "AI Logo Mode"}
+                {editorMode === "cinema"
+                  ? `3D Animated · ${activeCinemaPreset.name}`
+                  : editorMode === "template" && activeTemplate
+                  ? `${activeTemplate.id} · ${activeTemplate.category}`
+                  : "AI Logo Mode"}
               </span>
               <input
                 type="text"
@@ -1275,7 +1344,11 @@ export function NexvoraLogoStudioClient() {
                 }
                 transition={{ repeat: animFx !== "none" ? Infinity : 0, duration: 3.4, ease: "easeInOut" }}
                 className={`relative w-full ${
-                  editorMode === "template" ? "max-w-[540px] aspect-[3/2]" : "max-w-[380px] aspect-square"
+                  editorMode === "cinema"
+                    ? "max-w-[540px] aspect-[4/3]"
+                    : editorMode === "template"
+                    ? "max-w-[540px] aspect-[3/2]"
+                    : "max-w-[380px] aspect-square"
                 } rounded-2xl overflow-hidden border border-white/15 shadow-[0_30px_90px_-15px_rgba(0,0,0,0.85)] bg-[#090B18]`}
               >
                 {/* Animated Logo Motion Overlay (Golden Aura / Neon Gaming Energy) */}
@@ -1302,7 +1375,17 @@ export function NexvoraLogoStudioClient() {
                   />
                 )}
 
-                {loadingSvg ? (
+                {editorMode === "cinema" ? (
+                  <CinematicLogoCanvas
+                    preset={activeCinemaPreset}
+                    brandText={brandText}
+                    subText={subText}
+                    scale={scale}
+                    offsetX={offsetX}
+                    offsetY={offsetY}
+                    isPro={isPro}
+                  />
+                ) : loadingSvg ? (
                   <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
                     Loading Editable SVG...
                   </div>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  
+  <defs>
+    <linearGradient id="neonShield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="cyberMetal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="goldCrown" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7C2"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+    <radialGradient id="neonAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#2563EB" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#05060A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neonGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="256" cy="256" r="240" fill="url(#neonAura)"/>
+  <!-- Swirling Purple & Cyan Energy Flames -->
+  <g filter="url(#neonGlow)" opacity="0.85">
+    <path d="M88 340 C42 246 78 134 166 96 C112 162 110 242 138 316 Z" fill="#A855F7"/>
+    <path d="M424 340 C470 246 434 134 346 96 C400 162 402 242 374 316 Z" fill="#38BDF8"/>
+  </g>
+  <!-- 3D Neon Esports Shield -->
+  <path d="M256 76 L396 132 L372 346 L256 438 L140 346 L116 132 Z" fill="url(#cyberMetal)" stroke="url(#neonShield)" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M256 102 L372 148 L352 332 L256 408 L160 332 L140 148 Z" fill="none" stroke="#38BDF8" stroke-width="2.5" opacity="0.7"/>
+  <!-- Golden Crown on Hood -->
+  <polygon points="210,118 196,68 234,94 256,50 278,94 316,68 302,118" fill="url(#goldCrown)" stroke="#FFF7C2" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Hooded Cyber Assassin -->
+  <path d="M256 118 C320 124 348 192 338 282 L370 342 L142 342 L174 282 C164 192 192 124 256 118 Z" fill="#1E293B" stroke="#60A5FA" stroke-width="4"/>
+  <!-- Inner Dark Hood Shadow -->
+  <path d="M256 146 C300 152 316 206 304 278 L256 308 L208 278 C196 206 212 152 256 146 Z" fill="#020617" stroke="#A855F7" stroke-width="3"/>
+  <!-- Cyber Mask -->
+  <path d="M214 246 L256 234 L298 246 L288 292 L256 308 L224 292 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+  <!-- Glowing Neon Purple Eyes -->
+  <g filter="url(#neonGlow)">
+    <polygon points="218,214 246,226 238,236 214,226" fill="#E879F9"/>
+    <polygon points="294,214 266,226 274,236 298,226" fill="#E879F9"/>
+  </g>
+  <!-- Crossed Shoulders & Neon Chest Trim -->
+  <path d="M168 326 L256 296 L344 326" fill="none" stroke="url(#neonShield)" stroke-width="6" stroke-linecap="round"/>
+</svg>

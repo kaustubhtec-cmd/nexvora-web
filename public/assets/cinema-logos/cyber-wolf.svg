@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  
+  <defs>
+    <linearGradient id="neonShield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="cyberMetal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="goldCrown" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7C2"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+    <radialGradient id="neonAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#2563EB" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#05060A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neonGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="256" cy="256" r="240" fill="url(#neonAura)"/>
+  <g filter="url(#neonGlow)">
+    <polygon points="256,64 416,156 416,356 256,448 96,356 96,156" fill="url(#cyberMetal)" stroke="url(#neonShield)" stroke-width="8"/>
+  </g>
+  <!-- Angular Cyber Wolf Head -->
+  <polygon points="154,110 218,176 256,160 294,176 358,110 344,238 378,278 256,406 134,278 168,238" fill="#0F172A" stroke="#38BDF8" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="184,186 256,222 328,186 296,296 256,368 216,296" fill="#1E293B" stroke="#A855F7" stroke-width="3"/>
+  <!-- Glowing Electric Eyes -->
+  <g filter="url(#neonGlow)">
+    <polygon points="194,236 238,254 226,268 188,252" fill="#38BDF8"/>
+    <polygon points="318,236 274,254 286,268 324,252" fill="#38BDF8"/>
+    <polygon points="242,316 270,316 256,338" fill="#EC4899"/>
+  </g>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  
+  <defs>
+    <linearGradient id="goldMain" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7C2"/>
+      <stop offset="28%" stop-color="#F5C85B"/>
+      <stop offset="55%" stop-color="#C88A1E"/>
+      <stop offset="80%" stop-color="#FFE082"/>
+      <stop offset="100%" stop-color="#7A4B08"/>
+    </linearGradient>
+    <linearGradient id="goldDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B87A14"/>
+      <stop offset="100%" stop-color="#3E2404"/>
+    </linearGradient>
+    <radialGradient id="goldGlow" cx="50%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#FACC15" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#B45309" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#05060A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glowGold" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow3d" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.85"/>
+    </filter>
+  </defs>
+  <circle cx="256" cy="256" r="240" fill="url(#goldGlow)"/>
+  <g filter="url(#shadow3d)">
+    <!-- Sculpted Layered Lion Mane -->
+    <path d="M256 120 C318 118 378 164 388 232 C398 296 368 364 316 402 C292 420 274 434 256 446 C238 434 220 420 196 402 C144 364 114 296 124 232 C134 164 194 118 256 120 Z" fill="url(#goldDark)" stroke="url(#goldMain)" stroke-width="5"/>
+    <!-- Sweeping Gold Mane Blades -->
+    <path d="M168 184 C118 202 104 260 128 314 C146 284 160 264 178 248 Z" fill="url(#goldMain)"/>
+    <path d="M344 184 C394 202 408 260 384 314 C366 284 352 264 334 248 Z" fill="url(#goldMain)"/>
+    <path d="M142 268 C124 316 146 376 196 404 C188 364 192 332 204 304 Z" fill="url(#goldMain)" opacity="0.92"/>
+    <path d="M370 268 C388 316 366 376 316 404 C324 364 320 332 308 304 Z" fill="url(#goldMain)" opacity="0.92"/>
+    <path d="M196 378 L256 444 L316 378 L286 356 L256 386 L226 356 Z" fill="url(#goldMain)"/>
+    <!-- Royal Crown -->
+    <g filter="url(#glowGold)">
+      <polygon points="184,132 164,66 218,104 256,42 294,104 348,66 328,132" fill="url(#goldMain)" stroke="#FFF7C2" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="180" y="132" width="152" height="18" rx="9" fill="url(#goldMain)" stroke="#FFF7C2" stroke-width="2"/>
+      <circle cx="256" cy="34" r="8" fill="#FFF7C2"/>
+      <circle cx="164" cy="58" r="6" fill="#FACC15"/>
+      <circle cx="348" cy="58" r="6" fill="#FACC15"/>
+      <polygon points="256,88 266,104 256,120 246,104" fill="#FFF7C2"/>
+    </g>
+    <!-- Sculpted Lion Face -->
+    <path d="M188 188 L256 164 L324 188 L334 268 L294 336 L256 362 L218 336 L178 268 Z" fill="url(#goldDark)" stroke="url(#goldMain)" stroke-width="4"/>
+    <path d="M196 202 L256 182 L316 202 L298 258 L256 286 L214 258 Z" fill="url(#goldMain)" opacity="0.95"/>
+    <!-- Piercing Glowing Eyes -->
+    <g filter="url(#glowGold)">
+      <polygon points="204,234 238,242 228,256 202,248" fill="#FFF7C2"/>
+      <polygon points="308,234 274,242 284,256 310,248" fill="#FFF7C2"/>
+      <circle cx="222" cy="245" r="4" fill="#05060A"/>
+      <circle cx="290" cy="245" r="4" fill="#05060A"/>
+    </g>
+    <!-- Nose & Muzzle -->
+    <polygon points="236,284 276,284 256,308" fill="#3E2404" stroke="#FFF7C2" stroke-width="2"/>
+    <path d="M214 316 Q256 346 298 316" fill="none" stroke="url(#goldMain)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M256 308 V338" stroke="#FFF7C2" stroke-width="3"/>
+  </g>
+</svg>
