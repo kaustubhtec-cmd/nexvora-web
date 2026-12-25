@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="-150 -120 300 240">
+  <title>EDUCATION &amp; UNIVERSITY 039 - Editable Education &amp; University Logo Template</title>
+  <desc>Original editable vector logo template for NEXVORA Studio. Replace YOUR BRAND with your own text.</desc>
+  <rect x="-150" y="-120" width="300" height="240" rx="12" fill="#0A1020" id="background"/>
+  <g id="logo-artwork"><path d="M-130 -65 H130 V65 H-130 Z" fill="none" stroke="#93C5FD" stroke-width="2"/><g transform="translate(-80,0) scale(.72)"><path d="M-35 -12 L0 -29 L35 -12 L0 5 Z" fill="#2563EB"/><path d="M-22 -5 V12 Q0 29 22 12 V-5 M34 -11 V13" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/></g><text x="5" y="-2" text-anchor="start" font-family="Arial,sans-serif" font-size="25" font-weight="900" letter-spacing="1" fill="#FFFFFF">YOUR BRAND</text><text x="5" y="22" text-anchor="start" font-family="Arial,sans-serif" font-size="9" letter-spacing="3" fill="#93C5FD">EDUCATION & UNIVERSITY</text></g>
+</svg>

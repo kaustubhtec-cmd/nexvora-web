@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="-150 -120 300 240">
+  <title>AUTOMOTIVE 036 - Editable Automotive Logo Template</title>
+  <desc>Original editable vector logo template for NEXVORA Studio. Replace YOUR BRAND with your own text.</desc>
+  <rect x="-150" y="-120" width="300" height="240" rx="12" fill="#071521" id="background"/>
+  <g id="logo-artwork"><g transform="translate(0,-30)"><rect x="-55" y="-55" width="110" height="110" rx="22" fill="none" stroke="#67E8F9" stroke-width="2.5" opacity=".85"/><path d="M-31 10 L-25 -8 Q-22 -16 -13 -16 H14 Q23 -16 27 -7 L33 10 V20 H-31 Z" fill="none" stroke="#0EA5E9" stroke-width="5" stroke-linejoin="round"/><path d="M-18 -14 L-12 -3 H17 L22 -14 M-22 20 A7 7 0 1 0 -8 20 M10 20 A7 7 0 1 0 24 20" fill="none" stroke="#0EA5E9" stroke-width="4"/></g><text x="0" y="65" text-anchor="middle" font-family="Georgia,serif" font-size="25" font-weight="bold" letter-spacing="3" fill="#FFFFFF">YOUR BRAND</text><path d="M-65 82 H65" stroke="#67E8F9" stroke-width="2"/><text x="0" y="101" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" letter-spacing="3" fill="#67E8F9">AUTOMOTIVE</text></g>
+</svg>

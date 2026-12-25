@@ -17,12 +17,9 @@ import {
   Type,
   Shapes,
   Grid3X3,
-  Undo2,
-  Redo2,
   ChevronDown,
   FileImage,
   FileCode2,
-  FileText,
   Trash2,
   CheckCircle2,
   LayoutGrid,
@@ -31,45 +28,48 @@ import {
   Search,
   Save,
   Plus,
+  Heart,
+  Clock,
+  RotateCcw,
+  Film,
 } from "lucide-react";
 import {
-  STUDIO_THEMES,
-  LIBRARY_CATEGORIES,
-  getLogoTemplateLibrary,
-  detectIconKind,
-  buildStudioLogoSvg,
-  type IconKind,
-  type LibraryCategory,
-  type LogoTemplateItem,
-} from "@/lib/logoLibrary";
+  LIBRARY_BASE_URL,
+  applyEditsToTemplateSvg,
+  type LogoLibraryManifest,
+  type ManifestTemplate,
+} from "@/lib/svgTemplateEditor";
+import { STUDIO_THEMES, buildStudioLogoSvg, detectIconKind, type IconKind } from "@/lib/logoLibrary";
 
 const QUICK_PROMPTS = [
   "minimalist geometric owl logo",
   "Create a luxury golden lion logo for a clothing brand named ROYAL",
   "Create a modern futuristic N logo for NEXORA with metallic silver on dark navy",
   "luxury golden crown perfume logo",
-  "geometric mountain peak coffee logo",
   "modern eagle esports gaming logo",
 ];
 
 const AI_LOGO_STYLES = [
-  "Minimalist",
-  "Luxury",
-  "Modern",
-  "3D",
-  "Gaming",
-  "Technology",
-  "Corporate",
-  "Abstract",
-  "Mascot",
-  "Vintage",
-  "Lettermark",
-  "Emblem",
-  "Gradient",
-  "Metallic",
-  "Futuristic",
-  "Elegant",
+  "Minimalist", "Luxury", "Modern", "3D", "Gaming", "Technology",
+  "Corporate", "Abstract", "Mascot", "Vintage", "Lettermark", "Emblem",
+  "Gradient", "Metallic", "Futuristic", "Elegant",
 ] as const;
+
+type AnimFx = "none" | "golden-aura" | "neon-gaming" | "cyber-pulse" | "float-3d";
+
+const ANIMATION_PRESETS: { id: AnimFx; label: string; desc: string }[] = [
+  { id: "none", label: "Static", desc: "Clean studio view" },
+  { id: "golden-aura", label: "Golden Aura", desc: "Royal lion flare & glow" },
+  { id: "neon-gaming", label: "Neon Energy", desc: "Purple & blue flame aura" },
+  { id: "cyber-pulse", label: "Cyber Pulse", desc: "Electric ring pulse" },
+  { id: "float-3d", label: "3D Float", desc: "Smooth floating emblem" },
+];
+
+const FREE_DAILY_LIMIT = 3;
+const VALID_PRO_KEYS = ["NEXVORA-PRO-2026", "NEXVORA1000", "KAUSTUBH-PRO"];
+
+type SidebarTab = "library" | "ai" | "text" | "elements" | "animate" | "uploads" | "projects";
+type LibraryView = "all" | "favorites" | "recent";
 
 interface AiConcept {
   id: string;
@@ -79,110 +79,91 @@ interface AiConcept {
   failed?: boolean;
 }
 
-const CANVAS_FORMATS = [
-  { id: "logo", label: "Logo (1:1)", aspect: "aspect-square max-w-[390px]" },
-  { id: "insta", label: "Instagram Post (1:1)", aspect: "aspect-square max-w-[390px]" },
-  { id: "poster", label: "Poster / Flyer (4:5)", aspect: "aspect-[4/5] max-w-[330px]" },
-  { id: "thumb", label: "YouTube Thumbnail (16:9)", aspect: "aspect-video max-w-[520px]" },
-  { id: "card", label: "Business Card (16:9)", aspect: "aspect-video max-w-[520px]" },
-];
-
-const FREE_DAILY_LIMIT = 3;
-const VALID_PRO_KEYS = ["NEXVORA-PRO-2026", "NEXVORA1000", "KAUSTUBH-PRO"];
-
-type SidebarTab = "ai" | "library" | "text" | "elements" | "uploads" | "projects";
-
 interface SavedProject {
   id: string;
-  name: string;
-  tagline: string;
-  icon: IconKind;
-  themeIdx: number;
-  variantIdx: number;
-  frameStyle: LogoTemplateItem["frameStyle"];
-  fontStyle: LogoTemplateItem["fontStyle"];
+  templateId: string | null;
+  templateFile: string | null;
+  brandText: string;
+  subText: string;
+  bgColor: string;
+  primaryColor: string;
+  textColor: string;
+  fontFamily: string;
+  offsetX: number;
+  offsetY: number;
+  scale: number;
+  rotation: number;
+  animFx: AnimFx;
   savedAt: string;
 }
 
-interface OverlayElement {
-  id: string;
-  kind: "star" | "ring" | "badge" | "line";
-  x: number;
-  y: number;
-  scale: number;
-}
-
-function extractBrandFromPrompt(prompt: string, customBrand: string): string {
-  if (customBrand.trim()) return customBrand.trim().toUpperCase().slice(0, 20);
+function extractBrandFromPrompt(prompt: string, fallback: string): string {
+  if (fallback.trim()) return fallback.trim().toUpperCase().slice(0, 22);
   const p = prompt.toLowerCase();
   if (p.includes("owl")) return "NIGHT OWL";
+  if (p.includes("royal")) return "ROYAL";
   const stop = new Set([
-    "a", "an", "the", "for", "with", "logo", "minimalist", "minimal",
-    "geometric", "modern", "luxury", "futuristic", "design", "create",
+    "a", "an", "the", "for", "with", "logo", "minimalist", "minimal", "named",
+    "geometric", "modern", "luxury", "futuristic", "design", "create", "clothing",
     "make", "brand", "style", "golden", "gold", "vector", "icon",
   ]);
   const words = prompt
     .replace(/[^a-zA-Z0-9\s]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length > 1 && !stop.has(w.toLowerCase()));
-  if (words.length >= 2) return `${words[0]} ${words[1]}`.toUpperCase().slice(0, 20);
-  if (words.length === 1) return words[0].toUpperCase().slice(0, 20);
-  return "NEXVORA";
+  return (words.slice(0, 2).join(" ") || "NEXVORA").toUpperCase().slice(0, 22);
 }
 
 export function NexvoraLogoStudioClient() {
-  // Canva-style Left Panel Tab
-  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("library");
+  // Manifest & 1,000 Real SVG Templates
+  const [manifest, setManifest] = useState<LogoLibraryManifest | null>(null);
+  const [manifestLoading, setManifestLoading] = useState(true);
+  const [activeTemplate, setActiveTemplate] = useState<ManifestTemplate | null>(null);
+  const [rawTemplateSvg, setRawTemplateSvg] = useState<string>("");
+  const [loadingSvg, setLoadingSvg] = useState(false);
 
-  // Core Design State
-  const [prompt, setPrompt] = useState("minimalist geometric owl logo");
-  const [customBrand, setCustomBrand] = useState("NIGHT OWL");
-  const [tagline, setTagline] = useState("");
-  const [iconKind, setIconKind] = useState<IconKind>("owl");
-  const [themeIdx, setThemeIdx] = useState(0);
-  const [variantIdx, setVariantIdx] = useState(0);
-  const [frameStyle, setFrameStyle] = useState<LogoTemplateItem["frameStyle"]>("none");
-  const [fontStyle, setFontStyle] = useState<LogoTemplateItem["fontStyle"]>("sans");
-  const [canvasFormat, setCanvasFormat] = useState(CANVAS_FORMATS[0]);
+  // Library UI State (20 Categories + Style Filter + Favorites + Recently Viewed)
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("library");
+  const [showFullLibraryModal, setShowFullLibraryModal] = useState(false);
+  const [libView, setLibView] = useState<LibraryView>("all");
+  const [libSearch, setLibSearch] = useState("");
+  const [libCategory, setLibCategory] = useState("all");
+  const [libStyle, setLibStyle] = useState("All");
+  const [libLimit, setLibLimit] = useState(24);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+
+  // Live SVG Editor State
+  const [brandText, setBrandText] = useState("YOUR BRAND");
+  const [subText, setSubText] = useState("");
+  const [bgColor, setBgColor] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("");
+  const [textColor, setTextColor] = useState("");
+  const [fontFamily, setFontFamily] = useState("");
+  const [offsetX, setOffsetX] = useState(0);
+  const [offsetY, setOffsetY] = useState(0);
+  const [scale, setScale] = useState(1);
+  const [rotation, setRotation] = useState(0);
+  const [animFx, setAnimFx] = useState<AnimFx>("none");
+  const [extraShapes, setExtraShapes] = useState<string[]>([]);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [savedProjects, setSavedProjects] = useState<SavedProject[]>([]);
   const [showGrid, setShowGrid] = useState(true);
   const [showExportMenu, setShowExportMenu] = useState(false);
 
-  // Interactive Elements & Uploads
-  const [overlays, setOverlays] = useState<OverlayElement[]>([]);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [savedProjects, setSavedProjects] = useState<SavedProject[]>([]);
-
-  // 1,000+ Pro Library Search & Pagination
-  const allTemplates = useMemo(() => getLogoTemplateLibrary(), []);
-  const [libSearch, setLibSearch] = useState("");
-  const [libCategory, setLibCategory] = useState<LibraryCategory>("All");
-  const [libLimit, setLibLimit] = useState(24);
-
-  const filteredTemplates = useMemo(() => {
-    const q = libSearch.trim().toLowerCase();
-    return allTemplates.filter((t) => {
-      if (libCategory !== "All" && t.category !== libCategory) return false;
-      if (!q) return true;
-      return (
-        t.name.toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q) ||
-        t.icon.toLowerCase().includes(q) ||
-        t.tagline.toLowerCase().includes(q)
-      );
-    });
-  }, [allTemplates, libSearch, libCategory]);
-
-  // Cinematic 0% -> 100% generation state + 4 AI Concepts
+  // AI Logo Generator State (0%->100% Vortex + 4 Concepts)
+  const [prompt, setPrompt] = useState("Create a luxury golden lion logo for a clothing brand named ROYAL");
   const [aiStyle, setAiStyle] = useState<string>("Luxury");
   const [aiConcepts, setAiConcepts] = useState<AiConcept[]>([]);
-  const [activeConceptIdx, setActiveConceptIdx] = useState<number>(0);
-  const [useAiImageView, setUseAiImageView] = useState<boolean>(false);
+  const [activeConceptIdx, setActiveConceptIdx] = useState(0);
+  const [editorMode, setEditorMode] = useState<"template" | "ai">("template");
+  const [aiIconKind, setAiIconKind] = useState<IconKind>("lion");
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
-  // Free limit & 2-Month Pro Subscription State
+  // Free Limit & Pro 2-Month Subscription (₹1,000 / 2 Months · $12 USD)
   const [isPro, setIsPro] = useState(false);
   const [proExpiry, setProExpiry] = useState<string | null>(null);
   const [freeUsed, setFreeUsed] = useState(0);
@@ -194,19 +175,19 @@ export function NexvoraLogoStudioClient() {
   const [buySubmitted, setBuySubmitted] = useState(false);
 
   const vortexCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const theme = STUDIO_THEMES[themeIdx];
-  const resolvedBrand = extractBrandFromPrompt(prompt, customBrand);
 
+  const showNotice = (msg: string) => {
+    setSuccessToast(msg);
+    setTimeout(() => setSuccessToast(null), 3200);
+  };
+
+  // 1. Load manifest.json automatically + restore favorites/recent/pro state
   useEffect(() => {
     const proSaved = localStorage.getItem("nexvora_logo_pro") === "true";
     const exp = localStorage.getItem("nexvora_logo_pro_exp");
-    if (proSaved) {
-      if (!exp || new Date(exp).getTime() > Date.now()) {
-        setIsPro(true);
-        setProExpiry(exp);
-      } else {
-        localStorage.removeItem("nexvora_logo_pro");
-      }
+    if (proSaved && (!exp || new Date(exp).getTime() > Date.now())) {
+      setIsPro(true);
+      setProExpiry(exp);
     }
     const today = new Date().toISOString().slice(0, 10);
     if (localStorage.getItem("nexvora_logo_day") === today) {
@@ -216,42 +197,48 @@ export function NexvoraLogoStudioClient() {
       localStorage.setItem("nexvora_logo_used", "0");
     }
     try {
-      const saved = JSON.parse(localStorage.getItem("nexvora_studio_projects") || "[]");
-      if (Array.isArray(saved)) setSavedProjects(saved);
+      setFavoriteIds(JSON.parse(localStorage.getItem("nexvora_fav_logos") || "[]"));
+      setRecentIds(JSON.parse(localStorage.getItem("nexvora_recent_logos") || "[]"));
+      setSavedProjects(JSON.parse(localStorage.getItem("nexvora_studio_projects_v2") || "[]"));
     } catch {}
+
+    fetch(`${LIBRARY_BASE_URL}/manifest.json`)
+      .then((r) => r.json())
+      .then((data: LogoLibraryManifest) => {
+        setManifest(data);
+        setManifestLoading(false);
+        if (data.templates?.length > 0) {
+          loadTemplateIntoEditor(data.templates[0], false);
+        }
+      })
+      .catch(() => setManifestLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Particle vortex animation during AI generation
+  // Vortex Animation during AI Generation
   useEffect(() => {
     if (!isGenerating || !vortexCanvasRef.current) return;
     const canvas = vortexCanvasRef.current;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-
     let animId = 0;
-    const w = (canvas.width = 520);
-    const h = (canvas.height = 520);
-    const cx = w / 2;
-    const cy = h / 2;
-
-    const particles = Array.from({ length: 130 }, (_, i) => ({
-      angle: (i / 130) * Math.PI * 2 * 3,
-      radius: 40 + Math.random() * 210,
+    const w = (canvas.width = 500);
+    const h = (canvas.height = 500);
+    const particles = Array.from({ length: 120 }, (_, i) => ({
+      angle: (i / 120) * Math.PI * 2 * 3,
+      radius: 40 + Math.random() * 200,
       speed: 0.045 + Math.random() * 0.05,
-      size: 1.2 + Math.random() * 2.4,
+      size: 1.3 + Math.random() * 2.2,
       color: i % 3 === 0 ? "#60A5FA" : i % 3 === 1 ? "#E5C16C" : "#A78BFA",
     }));
-
     const draw = () => {
       ctx.fillStyle = "rgba(11, 14, 23, 0.24)";
       ctx.fillRect(0, 0, w, h);
       for (const p of particles) {
         p.angle += p.speed;
-        p.radius = p.radius > 28 ? p.radius - 1.5 : 220;
-        const x = cx + Math.cos(p.angle) * p.radius;
-        const y = cy + Math.sin(p.angle) * p.radius;
+        p.radius = p.radius > 26 ? p.radius - 1.5 : 210;
         ctx.beginPath();
-        ctx.arc(x, y, p.size, 0, Math.PI * 2);
+        ctx.arc(w / 2 + Math.cos(p.angle) * p.radius, h / 2 + Math.sin(p.angle) * p.radius, p.size, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.fill();
       }
@@ -261,34 +248,179 @@ export function NexvoraLogoStudioClient() {
     return () => cancelAnimationFrame(animId);
   }, [isGenerating]);
 
-  const showNotice = (msg: string) => {
-    setSuccessToast(msg);
-    setTimeout(() => setSuccessToast(null), 3200);
+  // Unique styles from manifest.json
+  const availableStyles = useMemo(() => {
+    if (!manifest) return ["All"];
+    return ["All", ...Array.from(new Set(manifest.templates.map((t) => t.style)))];
+  }, [manifest]);
+
+  // Filter 1,000 templates by view (All / Favorites / Recently Viewed), category, style, and search
+  const filteredTemplates = useMemo(() => {
+    if (!manifest) return [];
+    const q = libSearch.trim().toLowerCase();
+    let list = manifest.templates;
+
+    if (libView === "favorites") {
+      const favSet = new Set(favoriteIds);
+      list = list.filter((t) => favSet.has(t.id));
+    } else if (libView === "recent") {
+      const byId = new Map(list.map((t) => [t.id, t]));
+      list = recentIds.map((id) => byId.get(id)).filter(Boolean) as ManifestTemplate[];
+    }
+
+    return list.filter((t) => {
+      if (libCategory !== "all" && t.category_slug !== libCategory) return false;
+      if (libStyle !== "All" && t.style !== libStyle) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.style.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q)
+      );
+    });
+  }, [manifest, libView, favoriteIds, recentIds, libCategory, libStyle, libSearch]);
+
+  const toggleFavorite = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavoriteIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev];
+      localStorage.setItem("nexvora_fav_logos", JSON.stringify(next));
+      return next;
+    });
   };
 
-  const handleGenerate = async () => {
+  const isTemplateFree = (tpl: ManifestTemplate) => {
+    // Allow template #001 of every category (20 free starter templates); rest unlocked with ₹1,000 / 2-Month Pro!
+    return tpl.file.endsWith("-001.svg");
+  };
+
+  const loadTemplateIntoEditor = async (tpl: ManifestTemplate, notify = true) => {
+    if (!isPro && !isTemplateFree(tpl)) {
+      setShowUpgradeModal(true);
+      return;
+    }
+    setLoadingSvg(true);
+    setShowFullLibraryModal(false);
+    setEditorMode("template");
+    setActiveTemplate(tpl);
+
+    // Track recently viewed
+    setRecentIds((prev) => {
+      const next = [tpl.id, ...prev.filter((x) => x !== tpl.id)].slice(0, 30);
+      localStorage.setItem("nexvora_recent_logos", JSON.stringify(next));
+      return next;
+    });
+
+    try {
+      const res = await fetch(`${LIBRARY_BASE_URL}/${tpl.file}`);
+      const svgText = await res.text();
+      setRawTemplateSvg(svgText);
+      setBgColor("");
+      setPrimaryColor("");
+      setTextColor("");
+      setFontFamily("");
+      setOffsetX(0);
+      setOffsetY(0);
+      setScale(1);
+      setRotation(0);
+      setExtraShapes([]);
+      if (notify) showNotice(`Loaded ${tpl.id} (${tpl.category}) in Editor`);
+    } catch {
+      showNotice("Failed to load SVG template");
+    } finally {
+      setLoadingSvg(false);
+    }
+  };
+
+  const resetEdits = () => {
+    setBrandText("YOUR BRAND");
+    setSubText("");
+    setBgColor("");
+    setPrimaryColor("");
+    setTextColor("");
+    setFontFamily("");
+    setOffsetX(0);
+    setOffsetY(0);
+    setScale(1);
+    setRotation(0);
+    setExtraShapes([]);
+    setAnimFx("none");
+  };
+
+  const addShapeOverlay = (kind: "star" | "ring" | "line") => {
+    const idx = extraShapes.length;
+    const x = -90 + (idx % 4) * 60;
+    const y = -80 + Math.floor(idx / 4) * 32;
+    const col = primaryColor || "#E5C16C";
+    let shape = "";
+    if (kind === "star") {
+      shape = `<path d="M${x} ${y - 10} L${x + 3} ${y - 3} L${x + 10} ${y} L${x + 3} ${y + 3} L${x} ${y + 10} L${x - 3} ${y + 3} L${x - 10} ${y} L${x - 3} ${y - 3} Z" fill="${col}" opacity="0.9"/>`;
+    } else if (kind === "ring") {
+      shape = `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${col}" stroke-width="1.8" opacity="0.8"/>`;
+    } else {
+      shape = `<line x1="${x - 24}" y1="${y}" x2="${x + 24}" y2="${y}" stroke="${col}" stroke-width="1.8" opacity="0.85"/>`;
+    }
+    setExtraShapes((prev) => [...prev, shape]);
+  };
+
+  // Compute live edited SVG (Clean preview — NO watermark during preview!)
+  const editedTemplateSvg = useMemo(() => {
+    if (!rawTemplateSvg) return "";
+    return applyEditsToTemplateSvg(rawTemplateSvg, {
+      brandText,
+      subText,
+      bgColor,
+      primaryColor,
+      textColor,
+      fontFamily,
+      offsetX,
+      offsetY,
+      scale,
+      rotation,
+      transparentBg: false,
+      includeBackWatermark: false,
+      extraElementsSvg: extraShapes.join(""),
+    });
+  }, [rawTemplateSvg, brandText, subText, bgColor, primaryColor, textColor, fontFamily, offsetX, offsetY, scale, rotation, extraShapes]);
+
+  // AI Vector Fallback SVG
+  const aiVectorSvg = useMemo(() => {
+    return buildStudioLogoSvg({
+      icon: aiIconKind,
+      brand: brandText === "YOUR BRAND" ? extractBrandFromPrompt(prompt, "") : brandText,
+      tagline: subText,
+      theme: STUDIO_THEMES[0],
+      variantIdx: activeConceptIdx,
+      transparentBg: false,
+      includeBackWatermark: false,
+    });
+  }, [aiIconKind, brandText, prompt, subText, activeConceptIdx]);
+
+  // AI Generation Handler
+  const handleGenerateAi = async () => {
     if (!prompt.trim()) return;
     if (!isPro && freeUsed >= FREE_DAILY_LIMIT) {
       setShowUpgradeModal(true);
       return;
     }
-
     setShowExportMenu(false);
+    setEditorMode("ai");
     setIsGenerating(true);
     setProgress(0);
-    const detected = detectIconKind(prompt);
-    const inferredBrand = extractBrandFromPrompt(prompt, "");
 
-    // Trigger real server-side AI 4-concept generation API in parallel with vortex animation
-    let fetchedConcepts: AiConcept[] = [];
+    const detected = detectIconKind(prompt);
+    const inferred = extractBrandFromPrompt(prompt, "");
+
+    let fetched: AiConcept[] = [];
     fetch("/api/logo/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, style: aiStyle, brand: inferredBrand }),
+      body: JSON.stringify({ prompt, style: aiStyle, brand: inferred }),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.concepts) fetchedConcepts = data.concepts;
+      .then((d) => {
+        if (d?.concepts) fetched = d.concepts;
       })
       .catch(() => {});
 
@@ -301,12 +433,11 @@ export function NexvoraLogoStudioClient() {
         clearInterval(timer);
         setTimeout(() => {
           setIsGenerating(false);
-          setIconKind(detected);
-          setCustomBrand(inferredBrand);
-          if (fetchedConcepts.length > 0) {
-            setAiConcepts(fetchedConcepts);
+          setAiIconKind(detected);
+          setBrandText(inferred);
+          if (fetched.length > 0) {
+            setAiConcepts(fetched);
             setActiveConceptIdx(0);
-            setUseAiImageView(true);
           }
           showNotice("4 AI Logo Concepts Generated Successfully");
           if (!isPro) {
@@ -314,119 +445,72 @@ export function NexvoraLogoStudioClient() {
             setFreeUsed(updated);
             localStorage.setItem("nexvora_logo_used", String(updated));
           }
-        }, 280);
+        }, 260);
       } else {
         setProgress(pct);
       }
-    }, 105);
+    }, 100);
   };
 
-  const handleRandomPrompt = () => {
-    const next = QUICK_PROMPTS[Math.floor(Math.random() * QUICK_PROMPTS.length)];
-    setPrompt(next);
-    setCustomBrand(extractBrandFromPrompt(next, ""));
-    setIconKind(detectIconKind(next));
-  };
-
-  const handleSelectTemplate = (tpl: LogoTemplateItem) => {
-    if (tpl.proOnly && !isPro) {
-      setShowUpgradeModal(true);
-      return;
-    }
-    setIconKind(tpl.icon);
-    setCustomBrand(tpl.name);
-    setTagline(tpl.tagline);
-    setThemeIdx(tpl.themeIdx);
-    setVariantIdx(tpl.variantIdx);
-    setFrameStyle(tpl.frameStyle);
-    setFontStyle(tpl.fontStyle);
-    setUseAiImageView(false);
-    showNotice(`Loaded Template #${tpl.index}: ${tpl.name}`);
-  };
-
-  const addOverlayElement = (kind: OverlayElement["kind"]) => {
-    setOverlays((prev) => [
-      ...prev,
-      {
-        id: `el-${Date.now()}`,
-        kind,
-        x: 70 + (prev.length % 4) * 90,
-        y: 70 + (prev.length % 3) * 40,
-        scale: 1,
-      },
-    ]);
-  };
-
-  const buildExtraOverlaySvg = () => {
-    return overlays
-      .map((el) => {
-        if (el.kind === "star") {
-          return `<path d="M${el.x} ${el.y - 16} L${el.x + 4} ${el.y - 4} L${el.x + 16} ${el.y} L${el.x + 4} ${el.y + 4} L${el.x} ${el.y + 16} L${el.x - 4} ${el.y + 4} L${el.x - 16} ${el.y} L${el.x - 4} ${el.y - 4} Z" fill="${theme.primary}" opacity="0.85"/>`;
-        }
-        if (el.kind === "ring") {
-          return `<circle cx="${el.x}" cy="${el.y}" r="22" fill="none" stroke="${theme.secondary}" stroke-width="2.2" opacity="0.75"/>`;
-        }
-        if (el.kind === "badge") {
-          return `<rect x="${el.x - 32}" y="${el.y - 12}" width="64" height="24" rx="12" fill="none" stroke="${theme.primary}" stroke-width="1.8" opacity="0.7"/>`;
-        }
-        return `<line x1="${el.x - 36}" y1="${el.y}" x2="${el.x + 36}" y2="${el.y}" stroke="${theme.primary}" stroke-width="2" opacity="0.7"/>`;
-      })
-      .join("");
-  };
-
-  const previewSvg = buildStudioLogoSvg({
-    icon: iconKind,
-    brand: resolvedBrand,
-    tagline,
-    theme,
-    variantIdx,
-    frameStyle,
-    fontStyle,
-    transparentBg: false,
-    includeBackWatermark: false, // Clean preview!
-    extraSvg: buildExtraOverlaySvg(),
-  });
-
+  // Export PNG / Transparent PNG / JPG
+  // Free Plan -> NEXVORA N Logo watermark placed BEHIND the logo ONLY on download!
+  // Pro Plan -> 100% Zero Watermark, 2048px HD!
   const exportRaster = (format: "png" | "png-transparent" | "jpg") => {
     setShowExportMenu(false);
     const transparent = format === "png-transparent";
-    const svg = buildStudioLogoSvg({
-      icon: iconKind,
-      brand: resolvedBrand,
-      tagline,
-      theme,
-      variantIdx,
-      frameStyle,
-      fontStyle,
-      transparentBg: transparent,
-      includeBackWatermark: !isPro, // NEXVORA N Logo at BACK ONLY on Free downloads!
-      extraSvg: buildExtraOverlaySvg(),
-    });
+    const includeBackWatermark = !isPro;
 
-    const size = isPro ? 2048 : 768;
+    const exportSvg =
+      editorMode === "template" && rawTemplateSvg
+        ? applyEditsToTemplateSvg(rawTemplateSvg, {
+            brandText,
+            subText,
+            bgColor,
+            primaryColor,
+            textColor,
+            fontFamily,
+            offsetX,
+            offsetY,
+            scale,
+            rotation,
+            transparentBg: transparent,
+            includeBackWatermark,
+            extraElementsSvg: extraShapes.join(""),
+          })
+        : buildStudioLogoSvg({
+            icon: aiIconKind,
+            brand: brandText === "YOUR BRAND" ? extractBrandFromPrompt(prompt, "") : brandText,
+            tagline: subText,
+            theme: STUDIO_THEMES[0],
+            variantIdx: activeConceptIdx,
+            transparentBg: transparent,
+            includeBackWatermark,
+          });
+
+    const w = isPro ? 2400 : 900;
+    const h = editorMode === "template" ? Math.round((w * 400) / 600) : w;
     const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const img = new Image();
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([exportSvg], { type: "image/svg+xml;charset=utf-8" }));
     img.onload = () => {
       if (format === "jpg") {
-        ctx.fillStyle = theme.bg;
-        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = bgColor || activeTemplate?.preview_background || "#0B0E17";
+        ctx.fillRect(0, 0, w, h);
       }
-      ctx.drawImage(img, 0, 0, size, size);
+      ctx.drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
       const ext = format === "jpg" ? "jpg" : "png";
-      const fileSlug = resolvedBrand.toLowerCase().replace(/\s+/g, "_");
-      const filename = `${fileSlug}_logo.${ext}`;
+      const slug = (brandText || "nexvora").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      const filename = `${slug}_logo.${ext}`;
       const a = document.createElement("a");
       a.download = filename;
       a.href = canvas.toDataURL(format === "jpg" ? "image/jpeg" : "image/png", 0.95);
       a.click();
-
       setDownloadToast(
         `${filename} (${isPro ? "2K Pro · Zero Watermark" : "Free · NEXVORA N Watermark Behind Logo"})`
       );
@@ -441,45 +525,58 @@ export function NexvoraLogoStudioClient() {
       setShowUpgradeModal(true);
       return;
     }
-    const svg = buildStudioLogoSvg({
-      icon: iconKind,
-      brand: resolvedBrand,
-      tagline,
-      theme,
-      variantIdx,
-      frameStyle,
-      fontStyle,
-      transparentBg: true,
-      includeBackWatermark: false,
-      extraSvg: buildExtraOverlaySvg(),
-    });
+    const svg =
+      editorMode === "template" && rawTemplateSvg
+        ? applyEditsToTemplateSvg(rawTemplateSvg, {
+            brandText,
+            subText,
+            bgColor,
+            primaryColor,
+            textColor,
+            fontFamily,
+            offsetX,
+            offsetY,
+            scale,
+            rotation,
+            transparentBg: false,
+            includeBackWatermark: false,
+            extraElementsSvg: extraShapes.join(""),
+          })
+        : aiVectorSvg;
+
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-    const slug = resolvedBrand.toLowerCase().replace(/\s+/g, "_");
+    const slug = (brandText || "nexvora").toLowerCase().replace(/[^a-z0-9]+/g, "_");
     const a = document.createElement("a");
-    a.download = `${slug}_vector.svg`;
+    a.download = `${slug}_editable.svg`;
     a.href = url;
     a.click();
     URL.revokeObjectURL(url);
-    setDownloadToast(`${slug}_vector.svg — Vector SVG Exported`);
+    setDownloadToast(`${slug}_editable.svg — Editable Vector SVG Exported`);
     setTimeout(() => setDownloadToast(null), 4000);
   };
 
   const handleSaveProject = () => {
     const item: SavedProject = {
       id: `proj-${Date.now()}`,
-      name: resolvedBrand,
-      tagline,
-      icon: iconKind,
-      themeIdx,
-      variantIdx,
-      frameStyle,
-      fontStyle,
+      templateId: activeTemplate?.id || null,
+      templateFile: activeTemplate?.file || null,
+      brandText,
+      subText,
+      bgColor,
+      primaryColor,
+      textColor,
+      fontFamily,
+      offsetX,
+      offsetY,
+      scale,
+      rotation,
+      animFx,
       savedAt: new Date().toLocaleDateString(),
     };
-    const next = [item, ...savedProjects].slice(0, 20);
+    const next = [item, ...savedProjects].slice(0, 25);
     setSavedProjects(next);
-    localStorage.setItem("nexvora_studio_projects", JSON.stringify(next));
-    showNotice("Project Saved to NEXVORA Studio");
+    localStorage.setItem("nexvora_studio_projects_v2", JSON.stringify(next));
+    showNotice("Project Saved");
   };
 
   const handleUploadFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -489,7 +586,7 @@ export function NexvoraLogoStudioClient() {
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setUploadedImage(reader.result);
-        showNotice("Image added to canvas");
+        showNotice("Uploaded asset added to canvas");
       }
     };
     reader.readAsDataURL(file);
@@ -504,7 +601,7 @@ export function NexvoraLogoStudioClient() {
       localStorage.setItem("nexvora_logo_pro_exp", expDate);
       setIsPro(true);
       setProExpiry(expDate);
-      setLicenseMsg("Pro 2-Month Subscription Activated! 1,000+ Logo Library & Zero Watermark unlocked.");
+      setLicenseMsg("Pro 2-Month Subscription Activated! All 1,000 SVG Templates & Zero Watermark unlocked.");
       setTimeout(() => {
         setShowUpgradeModal(false);
         setLicenseMsg(null);
@@ -524,10 +621,10 @@ export function NexvoraLogoStudioClient() {
         body: JSON.stringify({
           name: buyName.trim(),
           email: buyEmail.trim(),
-          business_name: resolvedBrand,
-          website_type: "NEXVORA STUDIO Pro Subscription (₹1,000 / 2 Months)",
+          business_name: brandText,
+          website_type: "NEXVORA STUDIO Pro (₹1,000 / 2 Months — 1,000 SVG Library)",
           budget_range: "₹1,000 INR / 2 Months ($12 USD)",
-          requirements: `2-Month Pro Subscription request for NEXVORA STUDIO (1,000+ Editable Logo Library + Unlimited AI + Zero Watermark 2K PNG & SVG).`,
+          requirements: "2-Month Pro Subscription for NEXVORA STUDIO (1,000 Editable SVG Logo Templates + Unlimited AI + Zero Watermark).",
         }),
       });
     } catch {}
@@ -538,7 +635,7 @@ export function NexvoraLogoStudioClient() {
 
   return (
     <div className="min-h-screen h-screen flex flex-col bg-[#0B0E17] text-white overflow-hidden select-none">
-      {/* TOP STUDIO HEADER */}
+      {/* TOP BAR */}
       <header className="h-13 shrink-0 border-b border-white/10 bg-[#0E121D] px-3 sm:px-5 flex items-center justify-between gap-3 z-40">
         <div className="flex items-center gap-3 min-w-0">
           <Link
@@ -554,34 +651,46 @@ export function NexvoraLogoStudioClient() {
           <span className="font-display font-semibold text-sm tracking-tight truncate">
             NEXVORA <span className="text-[#60A5FA]">STUDIO</span>
             <span className="hidden md:inline text-slate-400 font-normal ml-2 text-xs">
-              Create Without Limits
+              1,000 Editable SVG Logo Library
             </span>
           </span>
         </div>
 
-        {/* Center Plan Status Pill */}
+        {/* Center Plan & Full Library Button */}
         <div className="hidden lg:flex items-center gap-2 text-[11px] font-mono">
+          <button
+            type="button"
+            onClick={() => setShowFullLibraryModal(true)}
+            className="px-3 py-1 rounded-full bg-[#7047EB]/20 hover:bg-[#7047EB]/35 border border-[#7047EB]/50 text-purple-200 flex items-center gap-1.5 transition"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Browse All 1,000 Logos (20 Categories)
+          </button>
           {isPro ? (
             <span className="px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-300 flex items-center gap-1.5">
-              <Crown className="w-3.5 h-3.5" /> PRO 2-MONTH ACTIVE · 1,080+ LOGOS UNLOCKED
-              {proExpiry && ` (til ${new Date(proExpiry).toLocaleDateString()})`}
+              <Crown className="w-3.5 h-3.5" /> PRO 2-MO ACTIVE
+              {proExpiry && ` (${new Date(proExpiry).toLocaleDateString()})`}
             </span>
           ) : (
             <button
               type="button"
               onClick={() => setShowUpgradeModal(true)}
-              className="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 flex items-center gap-2 transition"
+              className="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 font-semibold transition"
             >
-              <span>Free: {remainingFree}/{FREE_DAILY_LIMIT} AI left</span>
-              <span className="text-amber-300 font-semibold">
-                · Pro ₹1,000 / 2 Months ($12) — Unlock 1,000+ Logos
-              </span>
+              Pro ₹1,000 / 2 Mo ($12)
             </button>
           )}
         </div>
 
-        {/* Right Controls: Save + Pro + Export Dropdown */}
+        {/* Right Actions */}
         <div className="flex items-center gap-2 relative">
+          <button
+            type="button"
+            onClick={() => setShowFullLibraryModal(true)}
+            className="lg:hidden px-2.5 py-1.5 rounded-lg bg-[#7047EB]/25 border border-[#7047EB]/50 text-xs font-semibold text-purple-200"
+          >
+            1,000 Logos
+          </button>
           <button
             type="button"
             onClick={handleSaveProject}
@@ -590,42 +699,21 @@ export function NexvoraLogoStudioClient() {
             <Save className="w-3.5 h-3.5" />
             Save
           </button>
-
           <button
             type="button"
-            onClick={() => setVariantIdx((v) => (v + 3) % 4)}
+            onClick={resetEdits}
+            title="Reset Edits"
             className="hidden sm:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
-            title="Previous Variation"
           >
-            <Undo2 className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            onClick={() => setVariantIdx((v) => (v + 1) % 4)}
-            className="hidden sm:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
-            title="Next Variation"
-          >
-            <Redo2 className="w-4 h-4" />
-          </button>
-
-          {!isPro && (
-            <button
-              type="button"
-              onClick={() => setShowUpgradeModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400/15 border border-amber-300/35 text-amber-300 text-xs font-semibold hover:bg-amber-400/25 transition"
-            >
-              <Crown className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">₹1,000 / 2 Mo</span>
-              <span className="sm:hidden">Pro</span>
-            </button>
-          )}
 
           {/* Export Dropdown */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowExportMenu((s) => !s)}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#7047EB] to-[#377DFF] hover:opacity-95 text-white text-xs font-semibold shadow-[0_0_24px_rgba(112,71,235,0.45)] transition"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#7047EB] to-[#377DFF] text-white text-xs font-semibold shadow-lg transition"
             >
               <Download className="w-3.5 h-3.5" />
               Export
@@ -640,11 +728,17 @@ export function NexvoraLogoStudioClient() {
                   exit={{ opacity: 0, y: 6, scale: 0.96 }}
                   className="absolute right-0 mt-2 w-64 rounded-xl bg-[#131826] border border-white/15 shadow-2xl p-1.5 z-50"
                 >
-                  <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-400 border-b border-white/10 mb-1">
-                    {isPro
-                      ? "Pro Export · Zero Watermark"
-                      : "Free Export · NEXVORA N Behind Logo"}
+                  <div className="px-3 py-1.5 text-[10px] font-mono uppercase text-slate-400 border-b border-white/10 mb-1">
+                    {isPro ? "Pro Export · Zero Watermark" : "Free · NEXVORA N Behind Logo"}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => exportRaster("png")}
+                    className="w-full px-3 py-2.5 rounded-lg hover:bg-white/10 flex items-center justify-between text-xs text-slate-200"
+                  >
+                    <span className="flex items-center gap-2"><FileImage className="w-4 h-4 text-emerald-400" />.PNG (High Quality)</span>
+                    <span className="text-[10px] text-slate-400">{isPro ? "2K" : "Free"}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => exportRaster("png-transparent")}
@@ -658,15 +752,7 @@ export function NexvoraLogoStudioClient() {
                     onClick={() => exportRaster("jpg")}
                     className="w-full px-3 py-2.5 rounded-lg hover:bg-white/10 flex items-center justify-between text-xs text-slate-200"
                   >
-                    <span className="flex items-center gap-2"><FileImage className="w-4 h-4 text-amber-300" />.JPG (High Quality)</span>
-                    <span className="text-[10px] text-slate-400">{isPro ? "2K" : "Free"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => exportRaster("png")}
-                    className="w-full px-3 py-2.5 rounded-lg hover:bg-white/10 flex items-center justify-between text-xs text-slate-200"
-                  >
-                    <span className="flex items-center gap-2"><FileImage className="w-4 h-4 text-emerald-400" />.PNG (Card Background)</span>
+                    <span className="flex items-center gap-2"><FileImage className="w-4 h-4 text-amber-300" />.JPG (Standard)</span>
                     <span className="text-[10px] text-slate-400">{isPro ? "2K" : "Free"}</span>
                   </button>
                   <div className="my-1 border-t border-white/10" />
@@ -675,23 +761,7 @@ export function NexvoraLogoStudioClient() {
                     onClick={exportVectorSvg}
                     className="w-full px-3 py-2.5 rounded-lg hover:bg-white/10 flex items-center justify-between text-xs text-slate-200"
                   >
-                    <span className="flex items-center gap-2"><FileCode2 className="w-4 h-4 text-purple-400" />.SVG (Vector)</span>
-                    {!isPro ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-amber-300 font-semibold"><Lock className="w-3 h-3" /> Pro</span>
-                    ) : (
-                      <span className="text-[10px] text-emerald-400">Unlocked</span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowExportMenu(false);
-                      if (!isPro) setShowUpgradeModal(true);
-                      else exportVectorSvg();
-                    }}
-                    className="w-full px-3 py-2.5 rounded-lg hover:bg-white/10 flex items-center justify-between text-xs text-slate-200"
-                  >
-                    <span className="flex items-center gap-2"><FileText className="w-4 h-4 text-rose-400" />.PDF (Print Ready)</span>
+                    <span className="flex items-center gap-2"><FileCode2 className="w-4 h-4 text-purple-400" />.SVG (Editable Vector)</span>
                     {!isPro ? (
                       <span className="inline-flex items-center gap-1 text-[10px] text-amber-300 font-semibold"><Lock className="w-3 h-3" /> Pro</span>
                     ) : (
@@ -705,15 +775,16 @@ export function NexvoraLogoStudioClient() {
         </div>
       </header>
 
-      {/* MAIN CANVA-STYLE WORKSPACE */}
+      {/* MAIN STUDIO WORKSPACE */}
       <div className="flex-1 flex min-h-0 relative">
-        {/* 1. LEFT ICON RAIL (Canva Style) */}
-        <aside className="w-16 shrink-0 border-r border-white/10 bg-[#0D111C] py-3 flex flex-col items-center gap-2 z-20">
+        {/* LEFT ICON RAIL */}
+        <aside className="w-16 shrink-0 border-r border-white/10 bg-[#0D111C] py-3 flex flex-col items-center gap-1.5 z-20">
           {[
-            { id: "library" as SidebarTab, icon: LayoutGrid, label: "1K+ Logos", badge: "PRO" },
-            { id: "ai" as SidebarTab, icon: Wand2, label: "AI Logo" },
-            { id: "text" as SidebarTab, icon: Type, label: "Text" },
-            { id: "elements" as SidebarTab, icon: Shapes, label: "Elements" },
+            { id: "library" as SidebarTab, icon: LayoutGrid, label: "1K Logos" },
+            { id: "text" as SidebarTab, icon: Type, label: "Edit Logo" },
+            { id: "animate" as SidebarTab, icon: Film, label: "Animate" },
+            { id: "ai" as SidebarTab, icon: Wand2, label: "AI Gen" },
+            { id: "elements" as SidebarTab, icon: Shapes, label: "Shapes" },
             { id: "uploads" as SidebarTab, icon: Upload, label: "Uploads" },
             { id: "projects" as SidebarTab, icon: FolderKanban, label: "Projects" },
           ].map((tab) => {
@@ -724,7 +795,7 @@ export function NexvoraLogoStudioClient() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSidebarTab(tab.id)}
-                className={`relative w-13 py-2 rounded-xl flex flex-col items-center gap-1 text-[9px] font-medium transition ${
+                className={`w-13 py-2 rounded-xl flex flex-col items-center gap-1 text-[9px] font-medium transition ${
                   active
                     ? "bg-[#7047EB]/25 text-white border border-[#7047EB]/60"
                     : "text-slate-400 hover:text-white hover:bg-white/5"
@@ -732,30 +803,56 @@ export function NexvoraLogoStudioClient() {
               >
                 <Icon className="w-4 h-4" />
                 <span>{tab.label}</span>
-                {tab.badge && !isPro && (
-                  <span className="absolute -top-1 -right-0.5 px-1 rounded bg-amber-400 text-[#0B0E17] text-[7px] font-bold">
-                    {tab.badge}
-                  </span>
-                )}
               </button>
             );
           })}
         </aside>
 
-        {/* 2. EXPANDED CANVA DRAWER PANEL (1,000+ Logo Library / AI / Text / Elements / Uploads / Projects) */}
-        <aside className="hidden md:flex w-80 shrink-0 border-r border-white/10 bg-[#101522] flex-col min-h-0 z-20">
+        {/* LEFT DRAWER PANEL */}
+        <aside className="hidden md:flex w-84 shrink-0 border-r border-white/10 bg-[#101522] flex-col min-h-0 z-20">
           {sidebarTab === "library" && (
             <div className="flex flex-col h-full min-h-0">
               <div className="p-3.5 border-b border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Crown className="w-3.5 h-3.5 text-amber-300" />
-                    1,080+ Logo Library
+                    <LayoutGrid className="w-3.5 h-3.5 text-[#60A5FA]" />
+                    {manifest?.total_templates || 1000} SVG Templates
                   </span>
-                  <span className="text-[10px] font-mono text-amber-300">
-                    {isPro ? "Unlocked" : "Pro Only"}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowFullLibraryModal(true)}
+                    className="text-[10px] font-mono text-[#60A5FA] hover:underline"
+                  >
+                    Expand Grid ↗
+                  </button>
                 </div>
+
+                {/* All / Favorites / Recent Tabs */}
+                <div className="grid grid-cols-3 gap-1 bg-white/5 p-1 rounded-xl text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setLibView("all")}
+                    className={`py-1 rounded-lg font-medium ${libView === "all" ? "bg-[#7047EB] text-white" : "text-slate-300"}`}
+                  >
+                    All (1,000)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLibView("favorites")}
+                    className={`py-1 rounded-lg font-medium flex items-center justify-center gap-1 ${libView === "favorites" ? "bg-[#7047EB] text-white" : "text-slate-300"}`}
+                  >
+                    <Heart className="w-3 h-3" /> Fav ({favoriteIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLibView("recent")}
+                    className={`py-1 rounded-lg font-medium flex items-center justify-center gap-1 ${libView === "recent" ? "bg-[#7047EB] text-white" : "text-slate-300"}`}
+                  >
+                    <Clock className="w-3 h-3" /> Recent
+                  </button>
+                </div>
+
+                {/* Search */}
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -765,101 +862,226 @@ export function NexvoraLogoStudioClient() {
                       setLibSearch(e.target.value);
                       setLibLimit(24);
                     }}
-                    placeholder="Search 1,080+ logos (owl, crown, tech...)"
+                    placeholder="Search 1,000 logos (gaming, hotel, tech...)"
                     className="w-full pl-8 pr-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#7047EB]"
                   />
                 </div>
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                  {LIBRARY_CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => {
-                        setLibCategory(cat);
-                        setLibLimit(24);
-                      }}
-                      className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-medium transition ${
-                        libCategory === cat
-                          ? "bg-[#7047EB] text-white"
-                          : "bg-white/5 text-slate-300 hover:bg-white/10"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+
+                {/* Category & Style Selectors */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <select
+                    value={libCategory}
+                    onChange={(e) => {
+                      setLibCategory(e.target.value);
+                      setLibLimit(24);
+                    }}
+                    className="px-2 py-1.5 rounded-lg bg-[#0B0E17] border border-white/15 text-[11px] text-white"
+                  >
+                    <option value="all">All 20 Categories</option>
+                    {manifest?.categories.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name} ({c.count})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={libStyle}
+                    onChange={(e) => {
+                      setLibStyle(e.target.value);
+                      setLibLimit(24);
+                    }}
+                    className="px-2 py-1.5 rounded-lg bg-[#0B0E17] border border-white/15 text-[11px] text-white"
+                  >
+                    {availableStyles.map((st) => (
+                      <option key={st} value={st}>
+                        Style: {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
-              {/* Paginated Live SVG Grid of 1,080+ Editable Templates */}
+              {/* Scrollable SVG Preview Grid */}
               <div className="flex-1 overflow-y-auto p-3 space-y-3">
-                <div className="text-[10px] font-mono text-slate-400 flex items-center justify-between">
-                  <span>Showing {Math.min(libLimit, filteredTemplates.length)} of {filteredTemplates.length} logos</span>
-                  {!isPro && (
-                    <button
-                      type="button"
-                      onClick={() => setShowUpgradeModal(true)}
-                      className="text-amber-300 hover:underline font-semibold"
-                    >
-                      Unlock All →
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  {filteredTemplates.slice(0, libLimit).map((tpl) => {
-                    const locked = tpl.proOnly && !isPro;
-                    const thumbSvg = buildStudioLogoSvg({
-                      icon: tpl.icon,
-                      brand: tpl.name,
-                      tagline: "",
-                      theme: STUDIO_THEMES[tpl.themeIdx],
-                      variantIdx: tpl.variantIdx,
-                      frameStyle: tpl.frameStyle,
-                      fontStyle: tpl.fontStyle,
-                      transparentBg: false,
-                      includeBackWatermark: false,
-                    });
-                    return (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => handleSelectTemplate(tpl)}
-                        className="group relative rounded-xl overflow-hidden border border-white/10 hover:border-[#7047EB] bg-[#0B0E17] transition text-left"
-                      >
-                        <div
-                          className="aspect-square w-full"
-                          dangerouslySetInnerHTML={{ __html: thumbSvg }}
-                        />
-                        {locked && (
-                          <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-black/80 border border-amber-300/40 text-[8px] font-mono font-bold text-amber-300 flex items-center gap-0.5">
-                            <Crown className="w-2.5 h-2.5" /> PRO
+                {manifestLoading ? (
+                  <div className="text-xs text-slate-400 text-center py-8">Loading 1,000 SVG templates...</div>
+                ) : filteredTemplates.length === 0 ? (
+                  <div className="text-xs text-slate-400 text-center py-8">No matching logos found.</div>
+                ) : (
+                  <>
+                    <div className="text-[10px] font-mono text-slate-400 flex items-center justify-between">
+                      <span>Showing {Math.min(libLimit, filteredTemplates.length)} of {filteredTemplates.length}</span>
+                      {!isPro && (
+                        <button type="button" onClick={() => setShowUpgradeModal(true)} className="text-amber-300 font-semibold hover:underline">
+                          Unlock All 1,000 →
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {filteredTemplates.slice(0, libLimit).map((tpl) => {
+                        const locked = !isPro && !isTemplateFree(tpl);
+                        const isFav = favoriteIds.includes(tpl.id);
+                        return (
+                          <div
+                            key={tpl.id}
+                            className="group relative rounded-xl overflow-hidden border border-white/10 hover:border-[#7047EB] bg-[#0B0E17] transition flex flex-col"
+                          >
+                            <div className="relative aspect-[3/2] w-full bg-[#090B18] overflow-hidden">
+                              <img
+                                src={`${LIBRARY_BASE_URL}/${tpl.file}`}
+                                alt={tpl.name}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={(e) => toggleFavorite(tpl.id, e)}
+                                title="Favorite"
+                                className="absolute top-1.5 left-1.5 p-1 rounded-full bg-black/70 hover:bg-black text-white"
+                              >
+                                <Heart className={`w-3 h-3 ${isFav ? "fill-rose-500 text-rose-500" : "text-slate-300"}`} />
+                              </button>
+                              {locked && (
+                                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-black/80 border border-amber-300/40 text-[8px] font-mono font-bold text-amber-300 flex items-center gap-0.5">
+                                  <Crown className="w-2.5 h-2.5" /> PRO
+                                </span>
+                              )}
+                            </div>
+                            <div className="p-2 bg-[#0D111C] border-t border-white/10 space-y-1.5">
+                              <div className="text-[10px] font-semibold text-white truncate">{tpl.id} · {tpl.style}</div>
+                              <button
+                                type="button"
+                                onClick={() => loadTemplateIntoEditor(tpl)}
+                                className="w-full py-1.5 rounded-lg bg-[#7047EB]/25 hover:bg-[#7047EB] border border-[#7047EB]/50 text-[10px] font-semibold text-white transition"
+                              >
+                                Use This Template
+                              </button>
+                            </div>
                           </div>
-                        )}
-                        <div className="px-2 py-1.5 bg-[#0D111C] border-t border-white/10 flex items-center justify-between">
-                          <span className="text-[10px] font-medium text-slate-200 truncate">
-                            {tpl.name}
-                          </span>
-                        </div>
+                        );
+                      })}
+                    </div>
+                    {libLimit < filteredTemplates.length && (
+                      <button
+                        type="button"
+                        onClick={() => setLibLimit((n) => n + 24)}
+                        className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
+                      >
+                        Load More ({filteredTemplates.length - libLimit} left)
                       </button>
-                    );
-                  })}
-                </div>
-
-                {libLimit < filteredTemplates.length && (
-                  <button
-                    type="button"
-                    onClick={() => setLibLimit((n) => n + 24)}
-                    className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition"
-                  >
-                    Load More Logos ({filteredTemplates.length - libLimit} remaining)
-                  </button>
+                    )}
+                  </>
                 )}
               </div>
             </div>
           )}
 
-          {sidebarTab === "ai" && (
+          {/* LIVE SVG EDITOR CONTROLS (Text, Colors, Position, Scale, Rotation) */}
+          {sidebarTab === "text" && (
             <div className="p-4 space-y-4 overflow-y-auto">
+              <div className="text-xs font-bold text-white">Edit Selected SVG Template</div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-slate-400">Replace &quot;YOUR BRAND&quot;</label>
+                <input
+                  type="text"
+                  value={brandText}
+                  onChange={(e) => setBrandText(e.target.value)}
+                  placeholder="Enter your brand name..."
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-slate-400">Subtitle / Tagline</label>
+                <input
+                  type="text"
+                  value={subText}
+                  onChange={(e) => setSubText(e.target.value)}
+                  placeholder="Optional custom tagline..."
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-slate-400">Font Family</label>
+                <select
+                  value={fontFamily}
+                  onChange={(e) => setFontFamily(e.target.value)}
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-[#0B0E17] border border-white/15 text-xs text-white"
+                >
+                  <option value="">Original Template Font</option>
+                  <option value="Space Grotesk, sans-serif">Space Grotesk (Modern)</option>
+                  <option value="Georgia, serif">Georgia (Luxury Serif)</option>
+                  <option value="Inter, Arial, sans-serif">Inter (Clean Sans)</option>
+                  <option value="monospace">Tech Monospace</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10">
+                <div>
+                  <label className="text-[9px] font-mono uppercase text-slate-400 block mb-1">Background</label>
+                  <input type="color" value={bgColor || "#090B18"} onChange={(e) => setBgColor(e.target.value)} className="w-full h-8 rounded cursor-pointer bg-transparent" />
+                </div>
+                <div>
+                  <label className="text-[9px] font-mono uppercase text-slate-400 block mb-1">Artwork</label>
+                  <input type="color" value={primaryColor || "#8B5CF6"} onChange={(e) => setPrimaryColor(e.target.value)} className="w-full h-8 rounded cursor-pointer bg-transparent" />
+                </div>
+                <div>
+                  <label className="text-[9px] font-mono uppercase text-slate-400 block mb-1">Text</label>
+                  <input type="color" value={textColor || "#F8FAFC"} onChange={(e) => setTextColor(e.target.value)} className="w-full h-8 rounded cursor-pointer bg-transparent" />
+                </div>
+              </div>
+              <div className="space-y-2.5 pt-2 border-t border-white/10 text-[10px] font-mono text-slate-300">
+                <div>
+                  <div className="flex justify-between"><span>Position X</span><span>{offsetX}px</span></div>
+                  <input type="range" min={-80} max={80} value={offsetX} onChange={(e) => setOffsetX(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                </div>
+                <div>
+                  <div className="flex justify-between"><span>Position Y</span><span>{offsetY}px</span></div>
+                  <input type="range" min={-60} max={60} value={offsetY} onChange={(e) => setOffsetY(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                </div>
+                <div>
+                  <div className="flex justify-between"><span>Scale</span><span>{Math.round(scale * 100)}%</span></div>
+                  <input type="range" min={0.5} max={1.5} step={0.05} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                </div>
+                <div>
+                  <div className="flex justify-between"><span>Rotation</span><span>{rotation}°</span></div>
+                  <input type="range" min={-45} max={45} value={rotation} onChange={(e) => setRotation(Number(e.target.value))} className="w-full accent-[#7047EB]" />
+                </div>
+              </div>
+              <button type="button" onClick={resetEdits} className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300">
+                Reset All Edits
+              </button>
+            </div>
+          )}
+
+          {/* ANIMATED LOGO EFFECTS (Inspired by User's Royal Lion & NEXVORA Gaming Videos) */}
+          {sidebarTab === "animate" && (
+            <div className="p-4 space-y-3 overflow-y-auto">
+              <div className="text-xs font-bold text-white">Animated Logo Motion FX</div>
+              <p className="text-[11px] text-slate-400">
+                Apply cinematic motion auras inspired by Royal Golden Flare &amp; NEXVORA Gaming Neon Energy to any of your 1,000 logos.
+              </p>
+              <div className="space-y-2">
+                {ANIMATION_PRESETS.map((fx) => (
+                  <button
+                    key={fx.id}
+                    type="button"
+                    onClick={() => setAnimFx(fx.id)}
+                    className={`w-full p-3 rounded-xl border text-left transition ${
+                      animFx === fx.id
+                        ? "bg-[#7047EB]/25 border-[#7047EB] text-white"
+                        : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{fx.label}</div>
+                    <div className="text-[10px] text-slate-400">{fx.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* AI LOGO STYLES */}
+          {sidebarTab === "ai" && (
+            <div className="p-4 space-y-3 overflow-y-auto">
               <div className="text-xs font-bold text-white">16 AI Logo Styles</div>
               <div className="grid grid-cols-2 gap-1.5">
                 {AI_LOGO_STYLES.map((st) => (
@@ -877,221 +1099,98 @@ export function NexvoraLogoStudioClient() {
                   </button>
                 ))}
               </div>
-              <div className="text-xs font-bold text-white pt-2 border-t border-white/10">Vector Symbols</div>
+              <div className="text-[10px] font-mono text-slate-400 pt-2 border-t border-white/10">
+                Free AI Credits: {isPro ? "Unlimited" : `${remainingFree}/${FREE_DAILY_LIMIT} today`}
+              </div>
+            </div>
+          )}
+
+          {/* VECTOR SHAPES */}
+          {sidebarTab === "elements" && (
+            <div className="p-4 space-y-3">
+              <div className="text-xs font-bold text-white">Add Vector Shapes to SVG</div>
               <div className="grid grid-cols-3 gap-2">
-                {(["owl", "crown", "eagle", "diamond", "mountain", "tech", "lion", "leaf", "lotus", "flame", "rocket", "building", "shield", "orbit", "monogram"] as IconKind[]).map((k) => (
+                {(["star", "ring", "line"] as const).map((k) => (
                   <button
                     key={k}
                     type="button"
-                    onClick={() => {
-                      setIconKind(k);
-                      setUseAiImageView(false);
-                    }}
-                    className={`py-2 px-2 rounded-xl border text-[11px] capitalize transition ${
-                      iconKind === k
-                        ? "bg-[#7047EB]/25 border-[#7047EB] text-white font-semibold"
-                        : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"
-                    }`}
+                    onClick={() => addShapeOverlay(k)}
+                    className="py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs capitalize flex items-center justify-center gap-1"
                   >
-                    {k}
+                    <Plus className="w-3.5 h-3.5 text-[#60A5FA]" /> {k}
                   </button>
                 ))}
               </div>
-              <div className="space-y-2 pt-2 border-t border-white/10">
-                <div className="text-[11px] font-mono uppercase text-slate-400">Color Palettes</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {STUDIO_THEMES.map((t, idx) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setThemeIdx(idx)}
-                      className={`p-2 rounded-xl border flex items-center gap-2 text-[11px] transition ${
-                        themeIdx === idx ? "border-[#60A5FA] bg-white/15" : "border-white/10 bg-white/5"
-                      }`}
-                    >
-                      <span
-                        className="w-4 h-4 rounded-full border border-white/30"
-                        style={{ background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})` }}
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {extraShapes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setExtraShapes([])}
+                  className="w-full py-2 rounded-xl bg-rose-500/15 text-rose-300 text-xs"
+                >
+                  Clear Added Shapes ({extraShapes.length})
+                </button>
+              )}
             </div>
           )}
 
-          {sidebarTab === "text" && (
-            <div className="p-4 space-y-4 overflow-y-auto">
-              <div className="text-xs font-bold text-white">Typography &amp; Brand Text</div>
-              <div>
-                <label className="text-[10px] font-mono uppercase text-slate-400">Brand Name</label>
-                <input
-                  type="text"
-                  value={customBrand}
-                  onChange={(e) => setCustomBrand(e.target.value)}
-                  className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-mono uppercase text-slate-400">Tagline / Subtitle</label>
-                <input
-                  type="text"
-                  value={tagline}
-                  onChange={(e) => setTagline(e.target.value)}
-                  placeholder="e.g. CREATE WITHOUT LIMITS"
-                  className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-mono uppercase text-slate-400">Font Style</label>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  {(["sans", "serif", "mono"] as const).map((f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setFontStyle(f)}
-                      className={`py-2 rounded-xl border text-xs capitalize ${
-                        fontStyle === f ? "bg-[#7047EB] border-[#7047EB] text-white" : "bg-white/5 border-white/10 text-slate-300"
-                      }`}
-                    >
-                      {f}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="text-[10px] font-mono uppercase text-slate-400">Emblem Frame</label>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  {(["none", "circle", "hex", "square", "badge"] as const).map((fr) => (
-                    <button
-                      key={fr}
-                      type="button"
-                      onClick={() => setFrameStyle(fr)}
-                      className={`py-2 rounded-xl border text-[11px] capitalize ${
-                        frameStyle === fr ? "bg-[#377DFF] border-[#377DFF] text-white" : "bg-white/5 border-white/10 text-slate-300"
-                      }`}
-                    >
-                      {fr}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {sidebarTab === "elements" && (
-            <div className="p-4 space-y-4 overflow-y-auto">
-              <div className="text-xs font-bold text-white">Canvas Format (Canva Sizes)</div>
-              <div className="space-y-1.5">
-                {CANVAS_FORMATS.map((fmt) => (
-                  <button
-                    key={fmt.id}
-                    type="button"
-                    onClick={() => setCanvasFormat(fmt)}
-                    className={`w-full px-3 py-2 rounded-xl border text-left text-xs transition ${
-                      canvasFormat.id === fmt.id
-                        ? "bg-[#7047EB]/25 border-[#7047EB] text-white"
-                        : "bg-white/5 border-white/10 text-slate-300"
-                    }`}
-                  >
-                    {fmt.label}
-                  </button>
-                ))}
-              </div>
-              <div className="pt-3 border-t border-white/10 space-y-2">
-                <div className="text-xs font-bold text-white">Add Vector Elements</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {(["star", "ring", "badge", "line"] as const).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => addOverlayElement(k)}
-                      className="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs capitalize flex items-center justify-center gap-1.5"
-                    >
-                      <Plus className="w-3.5 h-3.5 text-[#60A5FA]" /> {k}
-                    </button>
-                  ))}
-                </div>
-                {overlays.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setOverlays([])}
-                    className="w-full py-2 rounded-xl bg-rose-500/15 text-rose-300 text-xs"
-                  >
-                    Clear Added Elements ({overlays.length})
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
+          {/* UPLOADS */}
           {sidebarTab === "uploads" && (
             <div className="p-4 space-y-4">
               <div className="text-xs font-bold text-white">Upload Custom Asset</div>
               <label className="block w-full py-8 px-4 rounded-2xl border-2 border-dashed border-white/20 hover:border-[#7047EB] text-center cursor-pointer transition">
                 <Upload className="w-6 h-6 mx-auto text-[#60A5FA] mb-2" />
-                <div className="text-xs font-semibold text-white">Click to Upload PNG / JPG / SVG</div>
+                <div className="text-xs font-semibold text-white">Upload PNG / JPG / SVG</div>
                 <input type="file" accept="image/*" onChange={handleUploadFile} className="hidden" />
               </label>
               {uploadedImage && (
-                <div className="space-y-2">
-                  <img src={uploadedImage} alt="Uploaded" className="w-full h-32 object-contain rounded-xl bg-black/40 p-2" />
-                  <button
-                    type="button"
-                    onClick={() => setUploadedImage(null)}
-                    className="w-full py-2 rounded-xl bg-white/10 text-xs text-slate-300"
-                  >
-                    Remove Uploaded Overlay
-                  </button>
-                </div>
+                <button type="button" onClick={() => setUploadedImage(null)} className="w-full py-2 rounded-xl bg-white/10 text-xs text-slate-300">
+                  Remove Uploaded Image
+                </button>
               )}
             </div>
           )}
 
+          {/* SAVED PROJECTS */}
           {sidebarTab === "projects" && (
             <div className="p-4 space-y-3 overflow-y-auto">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-white">Saved Projects ({savedProjects.length})</span>
-                <button
-                  type="button"
-                  onClick={handleSaveProject}
-                  className="px-2.5 py-1 rounded-lg bg-[#7047EB] text-[10px] font-semibold"
-                >
-                  + Save Current
+                <button type="button" onClick={handleSaveProject} className="px-2.5 py-1 rounded-lg bg-[#7047EB] text-[10px] font-semibold">
+                  + Save
                 </button>
               </div>
               {savedProjects.length === 0 ? (
-                <p className="text-xs text-slate-400">No saved projects yet. Click Save to store your logo design.</p>
+                <p className="text-xs text-slate-400">No saved projects yet.</p>
               ) : (
-                savedProjects.map((proj) => (
-                  <div
-                    key={proj.id}
-                    className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"
-                  >
+                savedProjects.map((p) => (
+                  <div key={p.id} className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => {
-                        setCustomBrand(proj.name);
-                        setTagline(proj.tagline);
-                        setIconKind(proj.icon);
-                        setThemeIdx(proj.themeIdx);
-                        setVariantIdx(proj.variantIdx);
-                        setFrameStyle(proj.frameStyle);
-                        setFontStyle(proj.fontStyle);
-                        showNotice(`Reopened "${proj.name}"`);
+                        setBrandText(p.brandText);
+                        setSubText(p.subText);
+                        setBgColor(p.bgColor);
+                        setPrimaryColor(p.primaryColor);
+                        setTextColor(p.textColor);
+                        setFontFamily(p.fontFamily);
+                        setOffsetX(p.offsetX);
+                        setOffsetY(p.offsetY);
+                        setScale(p.scale);
+                        setRotation(p.rotation);
+                        setAnimFx(p.animFx);
+                        showNotice(`Reopened "${p.brandText}"`);
                       }}
                       className="text-left flex-1 min-w-0"
                     >
-                      <div className="text-xs font-semibold text-white truncate">{proj.name}</div>
-                      <div className="text-[10px] text-slate-400">{proj.savedAt}</div>
+                      <div className="text-xs font-semibold text-white truncate">{p.brandText}</div>
+                      <div className="text-[10px] text-slate-400">{p.savedAt}</div>
                     </button>
                     <button
                       type="button"
                       onClick={() => {
-                        const next = savedProjects.filter((p) => p.id !== proj.id);
+                        const next = savedProjects.filter((x) => x.id !== p.id);
                         setSavedProjects(next);
-                        localStorage.setItem("nexvora_studio_projects", JSON.stringify(next));
+                        localStorage.setItem("nexvora_studio_projects_v2", JSON.stringify(next));
                       }}
                       className="p-1.5 text-slate-400 hover:text-rose-400"
                     >
@@ -1104,7 +1203,7 @@ export function NexvoraLogoStudioClient() {
           )}
         </aside>
 
-        {/* 3. CENTER INTERACTIVE BLUEPRINT CANVAS + VORTEX + FLOATING PROMPT BAR */}
+        {/* CENTER INTERACTIVE CANVAS + ANIMATION FX + PROMPT BAR */}
         <main
           className="flex-1 relative flex flex-col items-center justify-between overflow-hidden"
           style={{
@@ -1115,28 +1214,37 @@ export function NexvoraLogoStudioClient() {
             backgroundSize: "24px 24px",
           }}
         >
-          {/* Pixel Ruler */}
-          <div className="w-full h-5 border-b border-white/10 bg-[#0D111C]/90 px-4 flex items-center justify-between text-[9px] font-mono text-slate-500 shrink-0">
-            {["0", "50", "100", "150", "200", "250", "300", "350", "400", "450", "500"].map((n) => (
-              <span key={n}>{n}</span>
-            ))}
+          {/* Top Ruler & Quick Brand Name Bar */}
+          <div className="w-full h-9 border-b border-white/10 bg-[#0D111C]/90 px-4 flex items-center justify-between gap-3 text-[11px] shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                {editorMode === "template" && activeTemplate ? `${activeTemplate.id} · ${activeTemplate.category}` : "AI Logo Mode"}
+              </span>
+              <input
+                type="text"
+                value={brandText}
+                onChange={(e) => setBrandText(e.target.value)}
+                placeholder="Type your brand name..."
+                className="bg-white/5 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-white w-40 sm:w-52 focus:outline-none focus:border-[#7047EB]"
+              />
+            </div>
             <button
               type="button"
               onClick={() => setShowGrid((g) => !g)}
-              className="text-slate-400 hover:text-white flex items-center gap-1"
+              className="text-slate-400 hover:text-white flex items-center gap-1 text-[10px] font-mono"
             >
-              <Grid3X3 className="w-3 h-3" /> Grid
+              <Grid3X3 className="w-3.5 h-3.5" /> Grid
             </button>
           </div>
 
-          {/* Green Toast */}
+          {/* Success Toast */}
           <AnimatePresence>
             {successToast && (
               <motion.div
                 initial={{ opacity: 0, y: -14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -14 }}
-                className="absolute top-8 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-xs font-semibold backdrop-blur-md shadow-xl"
+                className="absolute top-12 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-xs font-semibold backdrop-blur-md shadow-xl"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {successToast}
@@ -1145,151 +1253,165 @@ export function NexvoraLogoStudioClient() {
           </AnimatePresence>
 
           {/* CENTER STAGE */}
-          <div className="flex-1 w-full flex items-center justify-center p-4 sm:p-6 relative min-h-0">
+          <div className="flex-1 w-full flex flex-col items-center justify-center p-4 sm:p-6 relative min-h-0 gap-3">
             {isGenerating ? (
-              <div className="relative w-full max-w-[420px] aspect-square flex items-center justify-center">
+              <div className="relative w-full max-w-[380px] aspect-square flex items-center justify-center">
                 <canvas ref={vortexCanvasRef} className="w-full h-full rounded-3xl" />
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-28 h-28 rounded-full bg-[#0B0E17]/85 border-2 border-[#60A5FA] shadow-[0_0_50px_rgba(96,165,250,0.65)] flex flex-col items-center justify-center">
                     <span className="font-display text-2xl font-bold">{progress}%</span>
-                    <span className="text-[9px] font-mono uppercase tracking-widest text-[#60A5FA]">
-                      AI Vector
-                    </span>
+                    <span className="text-[9px] font-mono uppercase text-[#60A5FA]">AI Logo</span>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-3 w-full">
-                <motion.div
-                  key={`${iconKind}-${themeIdx}-${variantIdx}-${frameStyle}-${fontStyle}-${resolvedBrand}-${activeConceptIdx}-${useAiImageView}`}
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.35 }}
-                  className={`relative w-full ${canvasFormat.aspect} rounded-2xl overflow-hidden border border-white/15 shadow-[0_30px_90px_-15px_rgba(0,0,0,0.8)]`}
-                  style={{ backgroundColor: theme.bg }}
-                >
-                  {useAiImageView && aiConcepts[activeConceptIdx] && !aiConcepts[activeConceptIdx].failed ? (
-                    <img
-                      src={aiConcepts[activeConceptIdx].aiImageUrl}
-                      alt={`${resolvedBrand} AI Logo Concept`}
-                      onError={() => {
-                        setAiConcepts((prev) =>
-                          prev.map((c, idx) => (idx === activeConceptIdx ? { ...c, failed: true } : c))
-                        );
-                        setUseAiImageView(false);
-                      }}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: previewSvg }} />
-                  )}
-                  {uploadedImage && (
-                    <img
-                      src={uploadedImage}
-                      alt="Uploaded asset"
-                      className="absolute top-4 right-4 w-16 h-16 object-contain rounded-lg shadow-lg pointer-events-none"
-                    />
-                  )}
-                  {!isPro && (
-                    <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/70 border border-white/10 text-[9px] font-mono text-slate-300">
-                      Free Download adds NEXVORA N behind logo
-                    </div>
-                  )}
-                </motion.div>
+              <motion.div
+                animate={
+                  animFx === "float-3d"
+                    ? { y: [0, -10, 0], rotateY: [-4, 4, -4] }
+                    : animFx === "cyber-pulse"
+                    ? { scale: [1, 1.025, 1] }
+                    : { y: 0, scale: 1 }
+                }
+                transition={{ repeat: animFx !== "none" ? Infinity : 0, duration: 3.4, ease: "easeInOut" }}
+                className={`relative w-full ${
+                  editorMode === "template" ? "max-w-[540px] aspect-[3/2]" : "max-w-[380px] aspect-square"
+                } rounded-2xl overflow-hidden border border-white/15 shadow-[0_30px_90px_-15px_rgba(0,0,0,0.85)] bg-[#090B18]`}
+              >
+                {/* Animated Logo Motion Overlay (Golden Aura / Neon Gaming Energy) */}
+                {animFx === "golden-aura" && (
+                  <motion.div
+                    animate={{ opacity: [0.35, 0.75, 0.35], scale: [0.95, 1.08, 0.95] }}
+                    transition={{ repeat: Infinity, duration: 2.6, ease: "easeInOut" }}
+                    className="pointer-events-none absolute inset-0 z-10"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 50% 45%, rgba(229,193,108,0.38) 0%, rgba(234,179,8,0.12) 45%, transparent 72%)",
+                    }}
+                  />
+                )}
+                {animFx === "neon-gaming" && (
+                  <motion.div
+                    animate={{ rotate: [0, 360] }}
+                    transition={{ repeat: Infinity, duration: 7, ease: "linear" }}
+                    className="pointer-events-none absolute -inset-24 z-10 opacity-45 blur-2xl"
+                    style={{
+                      background:
+                        "conic-gradient(from 0deg, #9333EA, #2563EB, #EC4899, #38BDF8, #9333EA)",
+                    }}
+                  />
+                )}
 
-                {/* 4 Generated AI Concepts Strip */}
-                {aiConcepts.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    {aiConcepts.map((c, idx) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveConceptIdx(idx);
-                          setVariantIdx(idx);
-                          setUseAiImageView(!c.failed);
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-[10px] font-mono border transition ${
-                          activeConceptIdx === idx
-                            ? "bg-[#7047EB] border-[#A78BFA] text-white"
-                            : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"
-                        }`}
-                      >
-                        Concept 0{idx + 1}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setUseAiImageView((v) => !v)}
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-mono bg-white/10 hover:bg-white/20 text-blue-200 border border-white/15"
-                    >
-                      {useAiImageView ? "Switch to Vector Editor" : "View AI Render"}
-                    </button>
+                {loadingSvg ? (
+                  <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                    Loading Editable SVG...
+                  </div>
+                ) : editorMode === "template" && editedTemplateSvg ? (
+                  <div className="relative z-20 w-full h-full" dangerouslySetInnerHTML={{ __html: editedTemplateSvg }} />
+                ) : aiConcepts[activeConceptIdx] && !aiConcepts[activeConceptIdx].failed ? (
+                  <img
+                    src={aiConcepts[activeConceptIdx].aiImageUrl}
+                    alt="AI Logo Concept"
+                    onError={() =>
+                      setAiConcepts((prev) =>
+                        prev.map((c, idx) => (idx === activeConceptIdx ? { ...c, failed: true } : c))
+                      )
+                    }
+                    className="relative z-20 w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="relative z-20 w-full h-full" dangerouslySetInnerHTML={{ __html: aiVectorSvg }} />
+                )}
+
+                {uploadedImage && (
+                  <img
+                    src={uploadedImage}
+                    alt="Uploaded"
+                    className="absolute top-3 right-3 z-30 w-14 h-14 object-contain rounded-lg shadow-lg pointer-events-none"
+                  />
+                )}
+
+                {!isPro && (
+                  <div className="absolute bottom-2 right-2 z-30 px-2.5 py-1 rounded-full bg-black/75 border border-white/10 text-[9px] font-mono text-slate-300">
+                    Free Download adds NEXVORA N behind logo
                   </div>
                 )}
+              </motion.div>
+            )}
+
+            {/* 4 AI Concepts Selector */}
+            {editorMode === "ai" && aiConcepts.length > 0 && !isGenerating && (
+              <div className="flex items-center gap-2">
+                {aiConcepts.map((c, idx) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setActiveConceptIdx(idx)}
+                    className={`px-3 py-1 rounded-lg text-[10px] font-mono border ${
+                      activeConceptIdx === idx ? "bg-[#7047EB] border-[#A78BFA] text-white" : "bg-white/5 border-white/10 text-slate-300"
+                    }`}
+                  >
+                    Concept 0{idx + 1}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* BOTTOM FLOATING PROMPT BAR */}
-          <div className="w-full max-w-2xl px-4 pb-5 shrink-0 z-20">
+          {/* BOTTOM FLOATING AI PROMPT BAR */}
+          <div className="w-full max-w-2xl px-4 pb-4 shrink-0 z-20">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                handleGenerate();
+                handleGenerateAi();
               }}
-              className="rounded-2xl bg-[#131826]/95 border border-white/15 p-2.5 shadow-[0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-md"
+              className="rounded-2xl bg-[#131826]/95 border border-white/15 p-2 shadow-2xl backdrop-blur-md"
             >
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="Enter prompt for logo generation... (e.g. minimalist geometric owl logo)"
-                  className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+                  placeholder="Describe your dream logo with AI..."
+                  className="flex-1 bg-transparent px-3 py-1.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={isGenerating}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7047EB] to-[#377DFF] text-white text-xs sm:text-sm font-semibold shadow-lg transition shrink-0 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#7047EB] to-[#377DFF] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  {isGenerating ? `${progress}%` : "Generate"}
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {isGenerating ? `${progress}%` : "AI Generate"}
                 </button>
               </div>
-              <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2 overflow-x-auto">
+              <div className="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 overflow-x-auto">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={handleRandomPrompt}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#7047EB]/25 border border-[#7047EB]/50 text-[10px] text-purple-200 font-semibold hover:bg-[#7047EB]/40"
+                    onClick={() => setPrompt(QUICK_PROMPTS[Math.floor(Math.random() * QUICK_PROMPTS.length)])}
+                    className="shrink-0 px-2 py-0.5 rounded-md bg-[#7047EB]/25 text-[10px] text-purple-200 font-semibold"
                   >
                     🎲 Random
                   </button>
-                  {QUICK_PROMPTS.slice(0, 3).map((qp) => (
+                  {QUICK_PROMPTS.slice(0, 2).map((qp) => (
                     <button
                       key={qp}
                       type="button"
                       onClick={() => setPrompt(qp)}
-                      className="shrink-0 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/12 text-[10px] text-slate-300"
+                      className="shrink-0 px-2 py-0.5 rounded-md bg-white/5 hover:bg-white/10 text-[10px] text-slate-300"
                     >
-                      {qp.slice(0, 34)}{qp.length > 34 ? "…" : ""}
+                      {qp.slice(0, 36)}…
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setPrompt("")}
-                  title="Clear Prompt"
-                  className="p-1 text-slate-500 hover:text-white shrink-0"
-                >
+                <button type="button" onClick={() => setPrompt("")} className="p-1 text-slate-500 hover:text-white">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </form>
           </div>
 
-          {/* Download Complete Toast */}
+          {/* Download Toast */}
           <AnimatePresence>
             {downloadToast && (
               <motion.div
@@ -1299,7 +1421,7 @@ export function NexvoraLogoStudioClient() {
                 className="absolute bottom-5 right-5 z-40 max-w-xs rounded-xl bg-[#131826] border border-emerald-400/40 px-4 py-3 shadow-2xl flex items-start gap-3"
               >
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                <div className="text-xs text-slate-200 leading-snug">
+                <div className="text-xs text-slate-200">
                   <div className="font-semibold text-white">Download Complete</div>
                   <div className="text-[11px] text-slate-400 mt-0.5">{downloadToast}</div>
                 </div>
@@ -1308,6 +1430,120 @@ export function NexvoraLogoStudioClient() {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* FULL-SCREEN 1,000 SVG LOGO LIBRARY MODAL (All 20 Categories + Style Filter + Favorites + Recent) */}
+      <AnimatePresence>
+        {showFullLibraryModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex flex-col p-4 sm:p-6"
+          >
+            <div className="max-w-7xl w-full mx-auto flex-1 flex flex-col bg-[#101522] border border-white/15 rounded-3xl overflow-hidden shadow-2xl">
+              <div className="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+                    NEXVORA 1,000 Editable SVG Logo Library
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    20 Categories · Click &quot;Use This Template&quot; to customize brand text, colors, shapes &amp; animations
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFullLibraryModal(false)}
+                  className="p-2 rounded-full bg-white/10 hover:bg-white/20"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 border-b border-white/10 flex flex-wrap items-center gap-2.5 bg-[#0D111C]">
+                <input
+                  type="text"
+                  value={libSearch}
+                  onChange={(e) => {
+                    setLibSearch(e.target.value);
+                    setLibLimit(36);
+                  }}
+                  placeholder="Search across all 1,000 SVG logos..."
+                  className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white"
+                />
+                <select
+                  value={libCategory}
+                  onChange={(e) => {
+                    setLibCategory(e.target.value);
+                    setLibLimit(36);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-[#0B0E17] border border-white/15 text-xs text-white"
+                >
+                  <option value="all">All 20 Categories (1,000)</option>
+                  {manifest?.categories.map((c) => (
+                    <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
+                  ))}
+                </select>
+                <select
+                  value={libStyle}
+                  onChange={(e) => {
+                    setLibStyle(e.target.value);
+                    setLibLimit(36);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-[#0B0E17] border border-white/15 text-xs text-white"
+                >
+                  {availableStyles.map((st) => (
+                    <option key={st} value={st}>Style: {st}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+                  {filteredTemplates.slice(0, libLimit).map((tpl) => {
+                    const locked = !isPro && !isTemplateFree(tpl);
+                    const isFav = favoriteIds.includes(tpl.id);
+                    return (
+                      <div key={tpl.id} className="rounded-xl overflow-hidden border border-white/10 hover:border-[#7047EB] bg-[#0B0E17] flex flex-col">
+                        <div className="relative aspect-[3/2] bg-[#090B18]">
+                          <img src={`${LIBRARY_BASE_URL}/${tpl.file}`} alt={tpl.name} loading="lazy" className="w-full h-full object-cover" />
+                          <button type="button" onClick={(e) => toggleFavorite(tpl.id, e)} className="absolute top-1.5 left-1.5 p-1 rounded-full bg-black/70">
+                            <Heart className={`w-3 h-3 ${isFav ? "fill-rose-500 text-rose-500" : "text-slate-300"}`} />
+                          </button>
+                          {locked && (
+                            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-black/80 border border-amber-300/40 text-[8px] font-mono font-bold text-amber-300">PRO</span>
+                          )}
+                        </div>
+                        <div className="p-2.5 bg-[#0D111C] border-t border-white/10 space-y-1.5">
+                          <div className="text-[11px] font-semibold text-white truncate">{tpl.name}</div>
+                          <div className="text-[9px] text-slate-400">{tpl.category} · {tpl.style}</div>
+                          <button
+                            type="button"
+                            onClick={() => loadTemplateIntoEditor(tpl)}
+                            className="w-full py-1.5 rounded-lg bg-[#7047EB] hover:bg-[#5B34D6] text-[10px] font-semibold text-white transition"
+                          >
+                            Use This Template
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {libLimit < filteredTemplates.length && (
+                  <div className="mt-6 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setLibLimit((n) => n + 40)}
+                      className="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold"
+                    >
+                      Load More Templates ({filteredTemplates.length - libLimit} remaining)
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* PRO 2-MONTH SUBSCRIPTION MODAL (₹1,000 / 2 Months · $12 USD) */}
       <AnimatePresence>
@@ -1331,28 +1567,22 @@ export function NexvoraLogoStudioClient() {
                   <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-amber-300">
                     <Crown className="w-3.5 h-3.5" /> NEXVORA STUDIO PRO
                   </span>
-                  <h2 className="font-serif text-3xl mt-1">
-                    Unlock 1,000+ Logos &amp; Zero Watermark
-                  </h2>
+                  <h2 className="font-serif text-3xl mt-1">Unlock All 1,000 SVG Logos</h2>
                   <p className="text-sm text-slate-300 mt-1">
                     Subscription: <strong className="text-white">₹1,000 / 2 Months</strong>{" "}
                     (<strong className="text-blue-300">$12 USD / 2 Months</strong>)
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowUpgradeModal(false)}
-                  className="p-2 rounded-full bg-white/10 hover:bg-white/20"
-                >
+                <button type="button" onClick={() => setShowUpgradeModal(false)} className="p-2 rounded-full bg-white/10 hover:bg-white/20">
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-200 bg-white/5 rounded-2xl p-4 border border-white/10">
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 1,080+ Canva-Style Editable Logos</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 100% Zero Watermark Downloads</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Unlimited AI Logo Generations</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 2048px HD PNG, JPG &amp; Vector SVG</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> All 1,000 Editable SVG Logos</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Zero Watermark Downloads</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Unlimited AI Generations</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 2K PNG &amp; Vector SVG Export</li>
               </ul>
 
               {buySubmitted ? (
@@ -1360,60 +1590,29 @@ export function NexvoraLogoStudioClient() {
                   <ShieldCheck className="w-8 h-8 text-emerald-400 mx-auto" />
                   <div className="font-bold text-base">2-Month Pro Request Sent!</div>
                   <p className="text-xs text-slate-300">
-                    We received your ₹1,000 / 2 Months Pro subscription request. Check your email from <strong>kaustubh.dev05@gmail.com</strong> for your instant activation key.
+                    Check your email from <strong>kaustubh.dev05@gmail.com</strong> for your instant Pro Key.
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handlePurchaseRequest} className="space-y-3">
-                  <div className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                    1. Start 2-Month Pro Subscription (₹1,000 / $12 USD)
-                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      required
-                      value={buyName}
-                      onChange={(e) => setBuyName(e.target.value)}
-                      placeholder="Your Name"
-                      className="px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-slate-500"
-                    />
-                    <input
-                      type="email"
-                      required
-                      value={buyEmail}
-                      onChange={(e) => setBuyEmail(e.target.value)}
-                      placeholder="Your Email"
-                      className="px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-slate-500"
-                    />
+                    <input type="text" required value={buyName} onChange={(e) => setBuyName(e.target.value)} placeholder="Your Name" className="px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-sm text-white" />
+                    <input type="email" required value={buyEmail} onChange={(e) => setBuyEmail(e.target.value)} placeholder="Your Email" className="px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-sm text-white" />
                   </div>
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 rounded-full bg-white text-[#0B0E17] font-bold text-sm hover:bg-amber-300 transition"
-                  >
+                  <button type="submit" className="w-full py-3.5 rounded-full bg-white text-[#0B0E17] font-bold text-sm hover:bg-amber-300 transition">
                     Subscribe Pro — ₹1,000 / 2 Months ($12)
                   </button>
                 </form>
               )}
 
               <form onSubmit={handleActivateLicense} className="pt-4 border-t border-white/10 space-y-2.5">
-                <div className="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <div className="text-xs font-mono uppercase text-slate-400 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-[#60A5FA]" />
-                  2. Already Subscribed? Enter Pro Key
+                  Already Subscribed? Enter Pro Key
                 </div>
                 <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={licenseInput}
-                    onChange={(e) => setLicenseInput(e.target.value)}
-                    placeholder="Enter Pro Key"
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white uppercase font-mono"
-                  />
-                  <button
-                    type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-[#7047EB] text-white text-xs font-bold hover:opacity-90 transition"
-                  >
-                    Activate
-                  </button>
+                  <input type="text" value={licenseInput} onChange={(e) => setLicenseInput(e.target.value)} placeholder="Enter Pro Key" className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white uppercase font-mono" />
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#7047EB] text-white text-xs font-bold">Activate</button>
                 </div>
                 {licenseMsg && <p className="text-xs text-emerald-300 pt-1">{licenseMsg}</p>}
               </form>

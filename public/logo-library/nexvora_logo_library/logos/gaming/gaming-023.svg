@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="-150 -120 300 240">
+  <title>GAMING 023 - Editable Gaming Logo Template</title>
+  <desc>Original editable vector logo template for NEXVORA Studio. Replace YOUR BRAND with your own text.</desc>
+  <rect x="-150" y="-120" width="300" height="240" rx="12" fill="#1B1008" id="background"/>
+  <g id="logo-artwork"><g transform="translate(0,-12) scale(.78)"><path d="M-58 -42 Q0 -75 58 -42 V25 Q0 80 -58 25 Z" fill="none" stroke="#FDBA74" stroke-width="2.5" opacity=".85"/><path d="M-31 -9 Q-29 -22 -15 -20 L15 -20 Q29 -22 31 -9 L36 10 Q38 22 27 22 Q20 22 13 11 L-13 11 Q-20 22 -27 22 Q-38 22 -36 10 Z" fill="none" stroke="#F97316" stroke-width="5" stroke-linejoin="round"/><path d="M-19 -8 V6 M-26 -1 H-12" stroke="#F97316" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="-5" r="3.5" fill="#F97316"/><circle cx="26" cy="3" r="3.5" fill="#F97316"/></g><text x="0" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="900" letter-spacing="2" fill="#FFF7ED">YOUR BRAND</text></g>
+</svg>

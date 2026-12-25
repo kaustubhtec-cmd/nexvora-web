@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="-150 -120 300 240">
+  <title>ANIMALS &amp; WILDLIFE 024 - Editable Animals &amp; Wildlife Logo Template</title>
+  <desc>Original editable vector logo template for NEXVORA Studio. Replace YOUR BRAND with your own text.</desc>
+  <rect x="-150" y="-120" width="300" height="240" rx="12" fill="#090B18" id="background"/>
+  <g id="logo-artwork"><path d="M-130 -65 H130 V65 H-130 Z" fill="none" stroke="#22D3EE" stroke-width="2"/><g transform="translate(-80,0) scale(.72)"><ellipse cx="0" cy="12" rx="18" ry="14" fill="#8B5CF6"/><ellipse cx="-20" cy="-10" rx="7" ry="10" transform="rotate(-25 -20 -10)" fill="#8B5CF6"/><ellipse cx="-7" cy="-20" rx="7" ry="10" transform="rotate(-8 -7 -20)" fill="#8B5CF6"/><ellipse cx="8" cy="-20" rx="7" ry="10" transform="rotate(8 8 -20)" fill="#8B5CF6"/><ellipse cx="21" cy="-10" rx="7" ry="10" transform="rotate(25 21 -10)" fill="#8B5CF6"/></g><text x="5" y="-2" text-anchor="start" font-family="Arial,sans-serif" font-size="25" font-weight="900" letter-spacing="1" fill="#F8FAFC">YOUR BRAND</text><text x="5" y="22" text-anchor="start" font-family="Arial,sans-serif" font-size="9" letter-spacing="3" fill="#22D3EE">ANIMALS & WILDLIFE</text></g>
+</svg>
