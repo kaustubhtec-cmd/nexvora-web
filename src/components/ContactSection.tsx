@@ -20,8 +20,9 @@ interface ContactSectionProps {
 }
 
 const BUDGET_RANGES = [
-  "₹25,000 ($157.58) — Simple Website",
-  "₹45,000 ($283.64) — Animation & UI/UX",
+  "₹10,000 ($120) — Basic Starter (Starting Price)",
+  "₹25,000 ($157.58) — Growth Website",
+  "₹45,000 ($283.64) — Animation & UI/UX (Most Selling)",
   "₹65,000 ($409.71) — Professional Website",
   "₹1,00,000 ($630.32) — Premium High-End UI/UX",
   "Custom / Let's Discuss",
