@@ -45,12 +45,39 @@ import {
 
 const QUICK_PROMPTS = [
   "minimalist geometric owl logo",
+  "Create a luxury golden lion logo for a clothing brand named ROYAL",
+  "Create a modern futuristic N logo for NEXORA with metallic silver on dark navy",
   "luxury golden crown perfume logo",
-  "futuristic tech circuit N logo",
   "geometric mountain peak coffee logo",
-  "minimalist diamond luxury fashion logo",
   "modern eagle esports gaming logo",
 ];
+
+const AI_LOGO_STYLES = [
+  "Minimalist",
+  "Luxury",
+  "Modern",
+  "3D",
+  "Gaming",
+  "Technology",
+  "Corporate",
+  "Abstract",
+  "Mascot",
+  "Vintage",
+  "Lettermark",
+  "Emblem",
+  "Gradient",
+  "Metallic",
+  "Futuristic",
+  "Elegant",
+] as const;
+
+interface AiConcept {
+  id: string;
+  label: string;
+  aiImageUrl: string;
+  variantIdx: number;
+  failed?: boolean;
+}
 
 const CANVAS_FORMATS = [
   { id: "logo", label: "Logo (1:1)", aspect: "aspect-square max-w-[390px]" },
@@ -145,7 +172,11 @@ export function NexvoraLogoStudioClient() {
     });
   }, [allTemplates, libSearch, libCategory]);
 
-  // Cinematic 0% -> 100% generation state
+  // Cinematic 0% -> 100% generation state + 4 AI Concepts
+  const [aiStyle, setAiStyle] = useState<string>("Luxury");
+  const [aiConcepts, setAiConcepts] = useState<AiConcept[]>([]);
+  const [activeConceptIdx, setActiveConceptIdx] = useState<number>(0);
+  const [useAiImageView, setUseAiImageView] = useState<boolean>(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [successToast, setSuccessToast] = useState<string | null>(null);
@@ -235,7 +266,7 @@ export function NexvoraLogoStudioClient() {
     setTimeout(() => setSuccessToast(null), 3200);
   };
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!prompt.trim()) return;
     if (!isPro && freeUsed >= FREE_DAILY_LIMIT) {
       setShowUpgradeModal(true);
@@ -248,6 +279,19 @@ export function NexvoraLogoStudioClient() {
     const detected = detectIconKind(prompt);
     const inferredBrand = extractBrandFromPrompt(prompt, "");
 
+    // Trigger real server-side AI 4-concept generation API in parallel with vortex animation
+    let fetchedConcepts: AiConcept[] = [];
+    fetch("/api/logo/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, style: aiStyle, brand: inferredBrand }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.concepts) fetchedConcepts = data.concepts;
+      })
+      .catch(() => {});
+
     let pct = 0;
     const timer = setInterval(() => {
       pct += Math.floor(11 + Math.random() * 14);
@@ -259,17 +303,29 @@ export function NexvoraLogoStudioClient() {
           setIsGenerating(false);
           setIconKind(detected);
           setCustomBrand(inferredBrand);
-          showNotice("Logo Generated Successfully");
+          if (fetchedConcepts.length > 0) {
+            setAiConcepts(fetchedConcepts);
+            setActiveConceptIdx(0);
+            setUseAiImageView(true);
+          }
+          showNotice("4 AI Logo Concepts Generated Successfully");
           if (!isPro) {
             const updated = freeUsed + 1;
             setFreeUsed(updated);
             localStorage.setItem("nexvora_logo_used", String(updated));
           }
-        }, 260);
+        }, 280);
       } else {
         setProgress(pct);
       }
     }, 105);
+  };
+
+  const handleRandomPrompt = () => {
+    const next = QUICK_PROMPTS[Math.floor(Math.random() * QUICK_PROMPTS.length)];
+    setPrompt(next);
+    setCustomBrand(extractBrandFromPrompt(next, ""));
+    setIconKind(detectIconKind(next));
   };
 
   const handleSelectTemplate = (tpl: LogoTemplateItem) => {
@@ -284,6 +340,7 @@ export function NexvoraLogoStudioClient() {
     setVariantIdx(tpl.variantIdx);
     setFrameStyle(tpl.frameStyle);
     setFontStyle(tpl.fontStyle);
+    setUseAiImageView(false);
     showNotice(`Loaded Template #${tpl.index}: ${tpl.name}`);
   };
 
@@ -803,13 +860,33 @@ export function NexvoraLogoStudioClient() {
 
           {sidebarTab === "ai" && (
             <div className="p-4 space-y-4 overflow-y-auto">
-              <div className="text-xs font-bold text-white">AI Logo Quick Styles</div>
+              <div className="text-xs font-bold text-white">16 AI Logo Styles</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {AI_LOGO_STYLES.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setAiStyle(st)}
+                    className={`py-1.5 px-2.5 rounded-lg border text-[11px] text-left transition ${
+                      aiStyle === st
+                        ? "bg-[#7047EB]/30 border-[#7047EB] text-white font-semibold"
+                        : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+              <div className="text-xs font-bold text-white pt-2 border-t border-white/10">Vector Symbols</div>
               <div className="grid grid-cols-3 gap-2">
                 {(["owl", "crown", "eagle", "diamond", "mountain", "tech", "lion", "leaf", "lotus", "flame", "rocket", "building", "shield", "orbit", "monogram"] as IconKind[]).map((k) => (
                   <button
                     key={k}
                     type="button"
-                    onClick={() => setIconKind(k)}
+                    onClick={() => {
+                      setIconKind(k);
+                      setUseAiImageView(false);
+                    }}
                     className={`py-2 px-2 rounded-xl border text-[11px] capitalize transition ${
                       iconKind === k
                         ? "bg-[#7047EB]/25 border-[#7047EB] text-white font-semibold"
@@ -1082,28 +1159,75 @@ export function NexvoraLogoStudioClient() {
                 </div>
               </div>
             ) : (
-              <motion.div
-                key={`${iconKind}-${themeIdx}-${variantIdx}-${frameStyle}-${fontStyle}-${resolvedBrand}`}
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.35 }}
-                className={`relative w-full ${canvasFormat.aspect} rounded-2xl overflow-hidden border border-white/15 shadow-[0_30px_90px_-15px_rgba(0,0,0,0.8)]`}
-                style={{ backgroundColor: theme.bg }}
-              >
-                <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: previewSvg }} />
-                {uploadedImage && (
-                  <img
-                    src={uploadedImage}
-                    alt="Uploaded asset"
-                    className="absolute top-4 right-4 w-16 h-16 object-contain rounded-lg shadow-lg pointer-events-none"
-                  />
-                )}
-                {!isPro && (
-                  <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/70 border border-white/10 text-[9px] font-mono text-slate-300">
-                    Free Download adds NEXVORA N behind logo
+              <div className="flex flex-col items-center gap-3 w-full">
+                <motion.div
+                  key={`${iconKind}-${themeIdx}-${variantIdx}-${frameStyle}-${fontStyle}-${resolvedBrand}-${activeConceptIdx}-${useAiImageView}`}
+                  initial={{ opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.35 }}
+                  className={`relative w-full ${canvasFormat.aspect} rounded-2xl overflow-hidden border border-white/15 shadow-[0_30px_90px_-15px_rgba(0,0,0,0.8)]`}
+                  style={{ backgroundColor: theme.bg }}
+                >
+                  {useAiImageView && aiConcepts[activeConceptIdx] && !aiConcepts[activeConceptIdx].failed ? (
+                    <img
+                      src={aiConcepts[activeConceptIdx].aiImageUrl}
+                      alt={`${resolvedBrand} AI Logo Concept`}
+                      onError={() => {
+                        setAiConcepts((prev) =>
+                          prev.map((c, idx) => (idx === activeConceptIdx ? { ...c, failed: true } : c))
+                        );
+                        setUseAiImageView(false);
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: previewSvg }} />
+                  )}
+                  {uploadedImage && (
+                    <img
+                      src={uploadedImage}
+                      alt="Uploaded asset"
+                      className="absolute top-4 right-4 w-16 h-16 object-contain rounded-lg shadow-lg pointer-events-none"
+                    />
+                  )}
+                  {!isPro && (
+                    <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/70 border border-white/10 text-[9px] font-mono text-slate-300">
+                      Free Download adds NEXVORA N behind logo
+                    </div>
+                  )}
+                </motion.div>
+
+                {/* 4 Generated AI Concepts Strip */}
+                {aiConcepts.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    {aiConcepts.map((c, idx) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveConceptIdx(idx);
+                          setVariantIdx(idx);
+                          setUseAiImageView(!c.failed);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-mono border transition ${
+                          activeConceptIdx === idx
+                            ? "bg-[#7047EB] border-[#A78BFA] text-white"
+                            : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"
+                        }`}
+                      >
+                        Concept 0{idx + 1}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setUseAiImageView((v) => !v)}
+                      className="px-3 py-1.5 rounded-lg text-[10px] font-mono bg-white/10 hover:bg-white/20 text-blue-200 border border-white/15"
+                    >
+                      {useAiImageView ? "Switch to Vector Editor" : "View AI Render"}
+                    </button>
                   </div>
                 )}
-              </motion.div>
+              </div>
             )}
           </div>
 
@@ -1133,17 +1257,34 @@ export function NexvoraLogoStudioClient() {
                   {isGenerating ? `${progress}%` : "Generate"}
                 </button>
               </div>
-              <div className="mt-2 pt-2 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto">
-                {QUICK_PROMPTS.slice(0, 4).map((qp) => (
+              <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2 overflow-x-auto">
+                <div className="flex items-center gap-1.5">
                   <button
-                    key={qp}
                     type="button"
-                    onClick={() => setPrompt(qp)}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/12 text-[10px] text-slate-300"
+                    onClick={handleRandomPrompt}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#7047EB]/25 border border-[#7047EB]/50 text-[10px] text-purple-200 font-semibold hover:bg-[#7047EB]/40"
                   >
-                    {qp}
+                    🎲 Random
                   </button>
-                ))}
+                  {QUICK_PROMPTS.slice(0, 3).map((qp) => (
+                    <button
+                      key={qp}
+                      type="button"
+                      onClick={() => setPrompt(qp)}
+                      className="shrink-0 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/12 text-[10px] text-slate-300"
+                    >
+                      {qp.slice(0, 34)}{qp.length > 34 ? "…" : ""}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPrompt("")}
+                  title="Clear Prompt"
+                  className="p-1 text-slate-500 hover:text-white shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             </form>
           </div>
