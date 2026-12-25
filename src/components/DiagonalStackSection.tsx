@@ -1,168 +1,205 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ExternalLink, Sparkles } from "lucide-react";
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import {
+  MessageSquareText,
+  PenTool,
+  Code2,
+  Rocket,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
 import type { Project } from "@/lib/types";
 
 interface DiagonalStackSectionProps {
-  projects: Project[];
-  onRequestSimilar: (project: Project) => void;
+  projects?: Project[];
+  onRequestSimilar?: (project: Project) => void;
 }
 
-export function DiagonalStackSection({
-  projects,
-  onRequestSimilar,
-}: DiagonalStackSectionProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
-  const [spotlightId, setSpotlightId] = useState<string | null>(null);
+const PROCESS_CARDS = [
+  {
+    id: "step-01",
+    step: "01",
+    short: "Share Your Idea",
+    title: "Share Your Vision",
+    tag: "DAY 1 · STRATEGY",
+    accent: "#2563EB",
+    bg: "#111216",
+    text: "#FFFFFF",
+    icon: MessageSquareText,
+    summary:
+      "Tell us about your business, goals, and favorite styles. We map out the exact pages and structure you need.",
+    points: ["Free consultation & quote", "Clear page & feature plan"],
+  },
+  {
+    id: "step-02",
+    step: "02",
+    short: "UI/UX Design",
+    title: "Custom UI/UX Design",
+    tag: "DAY 2–3 · DESIGN",
+    accent: "#0EA5E9",
+    bg: "#1E293B",
+    text: "#FFFFFF",
+    icon: PenTool,
+    summary:
+      "We craft bold, modern layouts, typography, colors, and smooth interactive animations tailored to your brand.",
+    points: ["100% custom visual identity", "Mobile & desktop perfection"],
+  },
+  {
+    id: "step-03",
+    step: "03",
+    short: "Custom Code",
+    title: "Fast Custom Development",
+    tag: "DAY 4–6 · ENGINEERING",
+    accent: "#6366F1",
+    bg: "#0F172A",
+    text: "#FFFFFF",
+    icon: Code2,
+    summary:
+      "We build your website with clean, high-speed code, SEO optimization, and cyber-security best practices.",
+    points: ["Sub-second load speeds", "Built-in security & SEO"],
+  },
+  {
+    id: "step-04",
+    step: "04",
+    short: "Go Live",
+    title: "Launch in 1 Week",
+    tag: "DAY 7 · LAUNCH",
+    accent: "#10B981",
+    bg: "#2563EB",
+    text: "#FFFFFF",
+    icon: Rocket,
+    summary:
+      "We deploy your website live on global cloud hosting, test every screen, and hand over full control.",
+    points: ["Live global deployment", "Post-launch support included"],
+  },
+];
 
-  const categories = useMemo(
-    () => ["ALL", ...Array.from(new Set(projects.map((p) => p.category)))],
-    [projects]
-  );
-
-  const pulledProjects = useMemo(() => {
-    if (spotlightId) {
-      const found = projects.find((p) => p.id === spotlightId);
-      return found ? [found] : [];
-    }
-    if (selectedCategory === "ALL") return [];
-    return projects.filter((p) => p.category === selectedCategory);
-  }, [projects, selectedCategory, spotlightId]);
+export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
+  const [activeIdx, setActiveIdx] = useState<number>(3);
 
   return (
     <section className="relative py-24 lg:py-32 bg-[#F5F5F3] border-t border-black/[0.06] overflow-hidden">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center min-h-[540px]">
-          {/* LEFT: Editorial Statement (Video 00:07–00:13) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center min-h-[520px]">
+          {/* LEFT: Clear Simple Editorial Copy */}
           <div className="lg:col-span-4 space-y-6">
             <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-slate-400">
-              <div>01 · SIGNATURE WORK</div>
-              <div className="text-slate-600 mt-0.5">
-                Live Deployments: {projects.length}
-              </div>
+              <div>01 · HOW WE WORK</div>
+              <div className="text-slate-600 mt-0.5">LAUNCH TIME: 1 WEEK</div>
             </div>
 
             <h2 className="font-serif text-4xl sm:text-5xl leading-[1.06] tracking-[-0.02em] text-[#111216]">
-              From raw concept to category leader — we craft websites that{" "}
-              <em className="italic text-[#2563EB]">win customers.</em>
+              From your idea to a live website in{" "}
+              <em className="italic text-[#2563EB]">four simple steps.</em>
             </h2>
 
-            <p className="text-sm text-slate-500 leading-relaxed">
-              Filter by industry on the right or click any card in the 3D stack
-              to inspect our live deployed websites.
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              No confusing jargon or months of waiting. Click any step on the
+              right or tap a card in the 3D stack to see how we launch your
+              website.
             </p>
+
+            <a
+              href="#contact"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#111216] text-white text-xs font-semibold hover:bg-[#2563EB] transition shadow-md"
+            >
+              Start Step 01 Now
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
 
-          {/* CENTER: 3D Diagonal Fanning Stack + Pulled-Out Spotlight Cards */}
+          {/* CENTER: Interactive 3D Diagonal Blueprint Card Stack */}
           <div className="lg:col-span-5 relative flex items-center justify-center min-h-[380px] [perspective:1200px]">
-            {/* Background 3D Diagonal Card Stack */}
-            <div className="relative w-full h-[340px] flex items-center justify-center">
-              {projects.map((project, idx) => {
-                const isPulled = pulledProjects.some((p) => p.id === project.id);
-                const centerOffset = idx - (projects.length - 1) / 2;
+            <div className="relative w-full h-[350px] flex items-center justify-center">
+              {PROCESS_CARDS.map((card, idx) => {
+                const Icon = card.icon;
+                const isActive = idx === activeIdx;
+                const centerOffset = idx - (PROCESS_CARDS.length - 1) / 2;
+
                 return (
                   <motion.div
-                    key={project.id}
-                    onClick={() =>
-                      setSpotlightId((prev) =>
-                        prev === project.id ? null : project.id
-                      )
-                    }
+                    key={card.id}
+                    onClick={() => setActiveIdx(idx)}
                     animate={{
-                      x: isPulled ? 0 : centerOffset * 44,
-                      y: isPulled ? 0 : centerOffset * -32,
-                      rotateY: isPulled ? 0 : -34,
-                      rotateX: isPulled ? 0 : 10,
-                      scale: isPulled ? 1.08 : 0.88,
-                      zIndex: isPulled ? 40 : 10 + idx,
-                      opacity:
-                        pulledProjects.length > 0 && !isPulled ? 0.35 : 1,
+                      x: isActive ? 0 : centerOffset * 48,
+                      y: isActive ? 0 : centerOffset * -34,
+                      rotateY: isActive ? 0 : -30,
+                      rotateX: isActive ? 0 : 8,
+                      scale: isActive ? 1.05 : 0.88,
+                      zIndex: isActive ? 40 : 10 + idx,
+                      opacity: isActive ? 1 : 0.45,
                     }}
                     whileHover={{
-                      scale: isPulled ? 1.1 : 0.96,
-                      y: isPulled ? -4 : centerOffset * -32 - 14,
+                      scale: isActive ? 1.07 : 0.94,
+                      y: isActive ? -4 : centerOffset * -34 - 12,
                     }}
-                    transition={{ type: "spring", stiffness: 220, damping: 22 }}
-                    className="absolute w-[260px] sm:w-[320px] aspect-[16/10] rounded-2xl overflow-hidden bg-white border border-black/15 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.28)] cursor-pointer"
+                    transition={{ type: "spring", stiffness: 230, damping: 23 }}
+                    style={{ backgroundColor: card.bg, color: card.text }}
+                    className="absolute w-[285px] sm:w-[340px] rounded-3xl p-6 sm:p-7 border border-white/15 shadow-[0_28px_65px_-16px_rgba(0,0,0,0.42)] cursor-pointer flex flex-col justify-between min-h-[275px]"
                   >
-                    <img
-                      src={project.thumbnail_url}
-                      alt={project.name}
-                      className="w-full h-full object-cover object-top"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-end justify-between text-white">
-                      <div>
-                        <span className="text-[9px] font-mono uppercase tracking-wider text-blue-300">
-                          Demo Website · {project.category}
-                        </span>
-                        <div className="font-display font-bold text-sm">
-                          {project.name}
+                    <div>
+                      <div className="flex items-center justify-between mb-5">
+                        <div
+                          style={{ backgroundColor: card.accent }}
+                          className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-lg"
+                        >
+                          <Icon className="w-5 h-5" />
                         </div>
+                        <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/60">
+                          {card.tag}
+                        </span>
                       </div>
+
+                      <div className="font-mono text-xs text-blue-300 font-bold">
+                        STEP {card.step}
+                      </div>
+                      <h3 className="font-display text-2xl font-bold mt-1">
+                        {card.title}
+                      </h3>
+                      <p className="mt-2.5 text-xs sm:text-sm text-white/80 leading-relaxed">
+                        {card.summary}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-white/15 space-y-1.5">
+                      {card.points.map((pt) => (
+                        <div
+                          key={pt}
+                          className="flex items-center gap-2 text-xs text-white/90"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          <span>{pt}</span>
+                        </div>
+                      ))}
                     </div>
                   </motion.div>
                 );
               })}
             </div>
-
-            {/* Action bar when a card is pulled out */}
-            <AnimatePresence>
-              {pulledProjects.length === 1 && (
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 8 }}
-                  className="absolute -bottom-6 z-50 flex items-center gap-2.5"
-                >
-                  <a
-                    href="#demos"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#111216] text-white text-xs font-semibold hover:bg-[#2563EB] transition shadow-lg"
-                  >
-                    Open in Demo Container <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => onRequestSimilar(pulledProjects[0])}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-black/15 text-[#111216] text-xs font-semibold hover:border-[#2563EB] transition shadow-sm"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-[#2563EB]" />
-                    Request Similar
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
 
-          {/* RIGHT: Vertical Category Filter Rail (Exact Video 00:08–00:13) */}
-          <div className="lg:col-span-3 flex flex-col lg:items-end space-y-2.5">
-            {categories.map((cat) => {
-              const count =
-                cat === "ALL"
-                  ? projects.length
-                  : projects.filter((p) => p.category === cat).length;
-              const active = selectedCategory === cat && !spotlightId;
+          {/* RIGHT: Vertical Step Selector Rail */}
+          <div className="lg:col-span-3 flex flex-col lg:items-end space-y-3">
+            {PROCESS_CARDS.map((card, idx) => {
+              const active = idx === activeIdx;
               return (
                 <button
-                  key={cat}
+                  key={card.id}
                   type="button"
-                  onClick={() => {
-                    setSpotlightId(null);
-                    setSelectedCategory(cat);
-                  }}
-                  className={`group inline-flex items-center gap-2.5 text-xs sm:text-sm font-mono transition-colors ${
+                  onClick={() => setActiveIdx(idx)}
+                  className={`group inline-flex items-center gap-3 text-xs sm:text-sm font-mono transition-colors ${
                     active
                       ? "text-[#111216] font-bold"
                       : "text-slate-400 hover:text-[#111216]"
                   }`}
                 >
                   <span>
-                    {cat}{" "}
-                    <sup className="text-[10px] opacity-60">{count}</sup>
+                    {card.step} · {card.short}
                   </span>
                   <span
-                    className={`w-1.5 h-1.5 rounded-full transition-all ${
+                    className={`w-2 h-2 rounded-full transition-all ${
                       active
                         ? "bg-[#2563EB] scale-125"
                         : "bg-slate-300 group-hover:bg-slate-500"
