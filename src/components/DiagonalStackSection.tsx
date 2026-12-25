@@ -265,29 +265,6 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                       Click to Open
                     </span>
                   </motion.div>
-
-                  {/* Glowing Animated Yellow Cursor Dots + Center Trigger (Exact Video Opening Cue) */}
-                  {!doorsOpen && (
-                    <div className="absolute inset-0 z-20 flex items-center justify-center">
-                      <div className="relative flex items-center justify-center">
-                        {/* Outer Yellow Pulse Ring */}
-                        <span className="absolute w-24 h-24 rounded-full bg-[#FACC15]/35 animate-ping" />
-                        {/* Orbiting Yellow Cursor Dots */}
-                        <motion.span
-                          animate={{ rotate: 360 }}
-                          transition={{ repeat: Infinity, duration: 5, ease: "linear" }}
-                          className="absolute w-28 h-28 rounded-full border border-dashed border-[#FACC15]/70"
-                        >
-                          <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#FACC15] shadow-[0_0_12px_#FACC15]" />
-                          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#FACC15] shadow-[0_0_10px_#FACC15]" />
-                        </motion.span>
-                        {/* Center Play Trigger */}
-                        <span className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FACC15] text-[#0A0C10] border-4 border-white flex items-center justify-center shadow-[0_0_35px_rgba(250,204,21,0.7)] group-hover:scale-110 transition-transform duration-300">
-                          <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-1" />
-                        </span>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </motion.div>
             </motion.div>
