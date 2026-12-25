@@ -1,16 +1,8 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { motion } from "framer-motion";
-import {
-  Megaphone,
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
-  ArrowRight,
-  CheckCircle2,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Play, Pause, ArrowRight, RotateCcw } from "lucide-react";
 import type { Project } from "@/lib/types";
 
 interface DiagonalStackSectionProps {
@@ -18,273 +10,386 @@ interface DiagonalStackSectionProps {
   onRequestSimilar?: (project: Project) => void;
 }
 
-const HIGHLIGHTS = [
-  "Custom UI/UX & 3D animations — zero cheap templates",
-  "Mobile-first, fast loading & cyber-security built in",
-  "Complete website live in 1 week starting at ₹25,000",
+const DEFAULT_REEL = [
+  {
+    id: "crownzair-fashion",
+    name: "Crownzair Fashion",
+    category: "Fashion & Clothing Store",
+    thumbnail_url: "/assets/demos/crownzair.png",
+  },
+  {
+    id: "aurepetalia-parfums",
+    name: "Aurepetalia Parfums",
+    category: "Luxury Perfume E-commerce",
+    thumbnail_url: "/assets/demos/aurepetalia.png",
+  },
+  {
+    id: "kesari-fashion",
+    name: "Kesari Fashion",
+    category: "Family Fashion Store",
+    thumbnail_url: "/assets/demos/kesari.png",
+  },
+  {
+    id: "aetheris-university",
+    name: "Aetheris University",
+    category: "University & Education",
+    thumbnail_url: "/assets/demos/aetheris.png",
+  },
+  {
+    id: "nexvora-builders",
+    name: "NEXVORA Builders & Infra",
+    category: "Societies, Offices & Campuses",
+    thumbnail_url: "/assets/demos/nexvora-builders.png",
+  },
 ];
 
-export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+export function DiagonalStackSection({ projects }: DiagonalStackSectionProps) {
+  const slides =
+    projects && projects.length > 0
+      ? projects.map((p) => ({
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          thumbnail_url: p.thumbnail_url,
+        }))
+      : DEFAULT_REEL;
+
+  const [isOpen, setIsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
+  const [reelIdx, setReelIdx] = useState(0);
 
-  const handleContainerClick = () => {
-    const v = videoRef.current;
-    if (!v) return;
+  // Cinematic auto-advancing showreel made strictly from your own demo websites
+  useEffect(() => {
+    if (!isOpen || !isPlaying) return;
+    const timer = setInterval(() => {
+      setReelIdx((prev) => (prev + 1) % slides.length);
+    }, 3200);
+    return () => clearInterval(timer);
+  }, [isOpen, isPlaying, slides.length]);
 
-    if (!isPlaying) {
-      v.muted = false;
-      setIsMuted(false);
-      v.play()
-        .then(() => setIsPlaying(true))
-        .catch(() => {});
+  const handleToggleContainer = () => {
+    if (!isOpen) {
+      setIsOpen(true);
+      setIsPlaying(true);
+      setReelIdx(0);
     } else {
-      v.pause();
-      setIsPlaying(false);
+      setIsPlaying((prev) => !prev);
     }
   };
 
-  const toggleMute = (e: React.MouseEvent) => {
+  const handleCloseContainer = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const v = videoRef.current;
-    if (!v) return;
-    v.muted = !v.muted;
-    setIsMuted(v.muted);
+    setIsOpen(false);
+    setIsPlaying(false);
   };
 
+  const current = slides[reelIdx] || slides[0];
+
   return (
-    <section className="relative py-24 lg:py-32 bg-[#F5F5F3] border-t border-black/[0.06] overflow-hidden">
+    <section className="relative py-20 lg:py-28 bg-white border-y border-black/[0.08] overflow-hidden">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* LEFT: Clear NEXVORA Advertisement Pitch */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#2563EB]/10 border border-[#2563EB]/25 text-[11px] font-mono uppercase tracking-[0.18em] text-[#2563EB] font-semibold">
-              <Megaphone className="w-3.5 h-3.5" />
-              NEXVORA Advertisement
-            </div>
-
-            <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.04] tracking-[-0.02em] text-[#111216]">
-              See how we build{" "}
-              <em className="italic text-[#2563EB]">unforgettable</em> websites.
+        {/* Exact Video Stage: Giant Background Typography + Centered 3D Angled Hanging Container + Right Metrics */}
+        <div className="relative min-h-[540px] sm:min-h-[600px] flex flex-col justify-between py-4">
+          {/* Top-Left Giant Display Word (Exact Video "Precision" Position) */}
+          <div className="relative z-10 pointer-events-none select-none">
+            <span className="block text-[11px] font-mono uppercase tracking-[0.22em] text-[#FF4D1C] font-semibold mb-1">
+              NEXVORA · SHOWREEL CONTAINER
+            </span>
+            <h2 className="font-display font-bold tracking-[-0.045em] leading-[0.88] text-[#0A0C10] text-[clamp(3.2rem,9vw,8rem)]">
+              Precision
             </h2>
-
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Click the hanging video container to watch our showcase reel with
-              sound. Audio stays off until you click play.
-            </p>
-
-            <ul className="space-y-2.5 pt-1">
-              {HIGHLIGHTS.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-center gap-2.5 text-sm text-slate-700 font-medium"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#111216] text-white text-xs sm:text-sm font-semibold hover:bg-[#2563EB] transition shadow-lg"
-              >
-                Get Your Website
-                <ArrowRight className="w-4 h-4" />
-              </a>
-              <a
-                href="#pricing"
-                className="inline-flex items-center gap-1.5 px-6 py-3.5 rounded-full bg-white border border-black/15 text-[#111216] text-xs sm:text-sm font-semibold hover:border-[#2563EB] transition"
-              >
-                View Pricing
-              </a>
-            </div>
           </div>
 
-          {/* RIGHT: Hanging 3D Corrugated Video Container (Click to Open & Play With Audio) */}
-          <div className="lg:col-span-7 flex flex-col items-center">
+          {/* CENTER: Exact 3D Isometric Camera-Angle Hanging Container */}
+          <div className="relative z-20 my-6 lg:-my-16 flex flex-col items-center justify-center [perspective:1400px]">
             <motion.div
               animate={{
-                rotate: isPlaying ? 0 : [-0.9, 0.9, -0.9],
-                y: isPlaying ? 0 : [0, -4, 0],
+                rotate: isOpen ? 0 : [-0.8, 0.8, -0.8],
+                y: isOpen ? 0 : [0, -5, 0],
               }}
               transition={{
-                repeat: isPlaying ? 0 : Infinity,
-                duration: 5.2,
+                repeat: isOpen ? 0 : Infinity,
+                duration: 5.4,
                 ease: "easeInOut",
               }}
               style={{ transformOrigin: "top center" }}
-              className="w-full max-w-[600px] flex flex-col items-center"
+              className="w-full max-w-[660px] flex flex-col items-center"
             >
-              {/* Industrial Crane Hook & 4-Point Steel Rigging Chains */}
+              {/* Exact Crane Hook + 4-Point Angled Steel Cables */}
               <svg
-                viewBox="0 0 460 88"
+                viewBox="0 0 520 96"
                 fill="none"
-                className="w-full max-w-[460px] h-[78px] -mb-2.5 pointer-events-none drop-shadow-sm"
+                className="w-full max-w-[520px] h-[86px] -mb-3 pointer-events-none"
                 aria-hidden="true"
               >
-                <line x1="230" y1="0" x2="230" y2="16" stroke="#475569" strokeWidth="3.2" />
-                <rect x="215" y="10" width="30" height="17" rx="4" fill="#111216" stroke="#64748B" strokeWidth="1.6" />
+                <line x1="260" y1="0" x2="260" y2="18" stroke="#64748B" strokeWidth="3.2" />
+                <rect x="245" y="12" width="30" height="17" rx="4" fill="#1E293B" stroke="#94A3B8" strokeWidth="1.5" />
                 <path
-                  d="M230 27 V34 C230 38 223 39 223 43 C223 47 237 47 237 42"
+                  d="M260 29 V36 C260 40 253 41 253 45 C253 49 267 49 267 44"
                   stroke="#334155"
                   strokeWidth="3.2"
                   strokeLinecap="round"
                   fill="none"
                 />
-                <circle cx="230" cy="45" r="4.5" stroke="#111216" strokeWidth="2" fill="#FFFFFF" />
+                <circle cx="260" cy="48" r="4.5" stroke="#0F172A" strokeWidth="2" fill="#FFFFFF" />
 
-                {/* 4-Point Angled Steel Chains */}
-                <line x1="228" y1="47" x2="28" y2="86" stroke="#334155" strokeWidth="2" />
-                <line x1="232" y1="47" x2="432" y2="86" stroke="#334155" strokeWidth="2" />
-                <line x1="229" y1="47" x2="70" y2="80" stroke="#94A3B8" strokeWidth="1.2" strokeDasharray="3 2" />
-                <line x1="231" y1="47" x2="390" y2="80" stroke="#94A3B8" strokeWidth="1.2" strokeDasharray="3 2" />
-
-                {/* Corner Shackles */}
-                <rect x="20" y="81" width="16" height="7" rx="1.5" fill="#111216" stroke="#94A3B8" strokeWidth="1" />
-                <rect x="424" y="81" width="16" height="7" rx="1.5" fill="#111216" stroke="#94A3B8" strokeWidth="1" />
+                {/* 4 Steel Rigging Cables matching isometric container top corners */}
+                <line x1="258" y1="50" x2="42" y2="94" stroke="#334155" strokeWidth="2" />
+                <line x1="262" y1="50" x2="452" y2="94" stroke="#334155" strokeWidth="2" />
+                <line x1="259" y1="50" x2="92" y2="86" stroke="#94A3B8" strokeWidth="1.3" strokeDasharray="3 2" />
+                <line x1="261" y1="50" x2="488" y2="86" stroke="#94A3B8" strokeWidth="1.3" strokeDasharray="3 2" />
               </svg>
 
-              {/* 3D Shipping Container Video Frame */}
-              <div className="relative w-full [perspective:1200px]">
-                {/* Right 3D Depth Wall */}
+              {/* 3D Isometric Camera-Angle Container Box */}
+              <motion.div
+                onClick={handleToggleContainer}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") handleToggleContainer();
+                }}
+                animate={{
+                  rotateY: isOpen ? 0 : -14,
+                  rotateX: isOpen ? 0 : 5,
+                  scale: isOpen ? 1.03 : 1,
+                }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformStyle: "preserve-3d" }}
+                className="group relative w-full aspect-[16/9.2] cursor-pointer select-none"
+              >
+                {/* Right 3D Isometric Depth Side Wall (Exact Video Container Camera Angle) */}
                 <div
                   style={{
-                    backgroundColor: "#C9350D",
-                    clipPath: "polygon(0 4%, 100% 0, 100% 96%, 0 100%)",
+                    backgroundColor: "#CBD5E1",
+                    clipPath: "polygon(0 3%, 100% 0, 100% 97%, 0 100%)",
                   }}
-                  className="hidden sm:block absolute top-0 -right-3 bottom-0 w-4 rounded-r-sm shadow-xl"
+                  className="hidden sm:block absolute top-0 -right-5 bottom-0 w-6 rounded-r-sm shadow-2xl border-r border-slate-400/50"
                 />
 
-                {/* Main Corrugated Container Housing */}
+                {/* Bottom 3D Underside Shadow Edge */}
                 <div
-                  onClick={handleContainerClick}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") handleContainerClick();
+                  style={{
+                    backgroundColor: "#94A3B8",
+                    clipPath: "polygon(0 0, 100% 0, 97% 100%, 3% 100%)",
                   }}
-                  className="group relative w-full aspect-[16/10] rounded-lg overflow-hidden border-[5px] border-[#D93D12] bg-[#090A0F] shadow-[0_36px_80px_-20px_rgba(17,18,22,0.45)] cursor-pointer"
-                >
-                  {/* Advertisement Video — Muted & Paused until clicked! */}
-                  <video
-                    ref={videoRef}
-                    src="/assets/nexvora-ad.mp4"
-                    playsInline
-                    preload="metadata"
-                    onEnded={() => setIsPlaying(false)}
-                    className="w-full h-full object-contain bg-[#090A0F]"
-                  />
+                  className="hidden sm:block absolute inset-x-0 -bottom-2.5 h-3 opacity-80"
+                />
 
-                  {/* Left Corrugated Container Door (Slides open when clicked to play!) */}
+                {/* Main White & Orange Corrugated Steel Container Face */}
+                <div className="relative w-full h-full rounded-md overflow-hidden border-[5px] border-slate-300 bg-[#0B0D14] shadow-[0_40px_90px_-24px_rgba(15,23,42,0.35)]">
+                  {/* INSIDE SHOWREEL VIDEO: Animated Reel Made Strictly From YOUR 5 Demo Websites */}
+                  <div className="relative w-full h-full bg-[#090A0F] overflow-hidden">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={current.id}
+                        initial={{ opacity: 0, scale: 1.08 }}
+                        animate={{
+                          opacity: 1,
+                          scale: isPlaying ? 1 : 1.03,
+                        }}
+                        exit={{ opacity: 0, scale: 0.98 }}
+                        transition={{ duration: 0.9, ease: "easeOut" }}
+                        className="absolute inset-0"
+                      >
+                        <img
+                          src={current.thumbnail_url}
+                          alt={current.name}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+
+                    {/* Live Showreel HUD Bar when open */}
+                    {isOpen && (
+                      <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 bg-gradient-to-t from-black/90 via-black/45 to-transparent flex items-end justify-between gap-4 z-20">
+                        <div>
+                          <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-orange-300">
+                            <span className="w-2 h-2 rounded-full bg-[#FF4D1C] animate-pulse" />
+                            DEMO REEL · 0{reelIdx + 1} / 0{slides.length}
+                          </div>
+                          <div className="font-display text-lg sm:text-xl font-bold text-white mt-0.5">
+                            {current.name}
+                          </div>
+                          <div className="text-xs text-slate-300">
+                            {current.category}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsPlaying((p) => !p);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#0A0C10] text-xs font-bold hover:bg-[#FF4D1C] hover:text-white transition"
+                          >
+                            {isPlaying ? (
+                              <>
+                                <Pause className="w-3.5 h-3.5" /> Pause
+                              </>
+                            ) : (
+                              <>
+                                <Play className="w-3.5 h-3.5 fill-current" /> Play
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCloseContainer}
+                            title="Close container doors"
+                            className="p-2 rounded-full bg-white/15 border border-white/25 text-white hover:bg-white hover:text-[#0A0C10] transition"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Animated Progress Strip */}
+                    {isOpen && (
+                      <div className="absolute top-0 inset-x-0 flex gap-1.5 p-2.5 z-20">
+                        {slides.map((s, idx) => (
+                          <div
+                            key={s.id}
+                            className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden"
+                          >
+                            <motion.div
+                              key={`${idx}-${reelIdx}-${isPlaying}`}
+                              initial={{ width: idx < reelIdx ? "100%" : "0%" }}
+                              animate={{
+                                width:
+                                  idx < reelIdx
+                                    ? "100%"
+                                    : idx === reelIdx && isPlaying
+                                    ? "100%"
+                                    : idx === reelIdx
+                                    ? "40%"
+                                    : "0%",
+                              }}
+                              transition={{
+                                duration: idx === reelIdx && isPlaying ? 3.2 : 0.2,
+                                ease: "linear",
+                              }}
+                              className="h-full bg-[#FF4D1C]"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* LEFT WHITE CORRUGATED CONTAINER DOOR (Exact Video White & Orange Container) */}
                   <motion.div
                     initial={false}
                     animate={{
-                      x: isPlaying ? "-104%" : "0%",
-                      rotateY: isPlaying ? -52 : 0,
+                      x: isOpen ? "-104%" : "0%",
+                      rotateY: isOpen ? -55 : 0,
                     }}
-                    transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                     style={{
                       transformOrigin: "left center",
-                      backgroundColor: "#FF4D1C",
+                      backgroundColor: "#F1F5F9",
                       backgroundImage:
-                        "repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 5px, rgba(255,255,255,0.12) 5px, rgba(255,255,255,0.12) 12px, rgba(0,0,0,0.06) 12px, rgba(0,0,0,0.06) 18px)",
+                        "repeating-linear-gradient(90deg, rgba(15,23,42,0.08) 0px, rgba(15,23,42,0.08) 5px, rgba(255,255,255,0.75) 5px, rgba(255,255,255,0.75) 12px, rgba(15,23,42,0.04) 12px, rgba(15,23,42,0.04) 18px)",
                     }}
-                    className="absolute inset-y-0 left-0 w-1/2 border-r-2 border-black/35 p-5 sm:p-6 flex flex-col justify-between pointer-events-none"
+                    className="absolute inset-y-0 left-0 w-1/2 border-r-2 border-slate-300 p-5 sm:p-7 flex flex-col justify-between pointer-events-none"
                   >
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-orange-100">
-                      NXV-AD · SHOWREEL
+                    <div className="text-[10px] font-mono uppercase tracking-[0.22em] text-slate-400">
+                      NEXVORA · 2026
                     </div>
                     <div>
-                      <div className="font-display font-bold text-2xl sm:text-3xl text-white leading-tight">
-                        NEXVORA
-                        <span className="block text-sm sm:text-base font-medium text-orange-100 mt-0.5">
-                          Web Advertisement
-                        </span>
+                      <div className="font-display font-bold text-2xl sm:text-3xl text-[#FF4D1C] leading-tight">
+                        Websites
+                        <span className="block text-[#0A0C10]">Enhanced</span>
                       </div>
                     </div>
                   </motion.div>
 
-                  {/* Right Corrugated Container Door (Slides open when clicked to play!) */}
+                  {/* RIGHT WHITE CORRUGATED CONTAINER DOOR WITH ICONIC ORANGE STRIPES */}
                   <motion.div
                     initial={false}
                     animate={{
-                      x: isPlaying ? "104%" : "0%",
-                      rotateY: isPlaying ? 52 : 0,
+                      x: isOpen ? "104%" : "0%",
+                      rotateY: isOpen ? 55 : 0,
                     }}
-                    transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                     style={{
                       transformOrigin: "right center",
-                      backgroundColor: "#FF4D1C",
+                      backgroundColor: "#F1F5F9",
                       backgroundImage:
-                        "repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 5px, rgba(255,255,255,0.12) 5px, rgba(255,255,255,0.12) 12px, rgba(0,0,0,0.06) 12px, rgba(0,0,0,0.06) 18px)",
+                        "repeating-linear-gradient(90deg, rgba(15,23,42,0.08) 0px, rgba(15,23,42,0.08) 5px, rgba(255,255,255,0.75) 5px, rgba(255,255,255,0.75) 12px, rgba(15,23,42,0.04) 12px, rgba(15,23,42,0.04) 18px)",
                     }}
-                    className="absolute inset-y-0 right-0 w-1/2 border-l-2 border-black/35 p-5 sm:p-6 flex flex-col justify-between items-end text-right pointer-events-none overflow-hidden"
+                    className="absolute inset-y-0 right-0 w-1/2 border-l-2 border-slate-300 p-5 sm:p-7 flex flex-col justify-between items-end text-right pointer-events-none overflow-hidden"
                   >
-                    {/* Iconic Diagonal Container Stripes */}
+                    {/* Exact Iconic Diagonal Orange Stripes from Reference Video */}
                     <svg
-                      viewBox="0 0 200 180"
+                      viewBox="0 0 220 190"
                       fill="none"
                       className="absolute inset-0 w-full h-full"
                       aria-hidden="true"
                     >
-                      <polygon points="50,165 105,20 132,20 77,165" fill="#FFFFFF" opacity="0.22" />
-                      <polygon points="95,165 150,20 177,20 122,165" fill="#FFFFFF" opacity="0.34" />
+                      <polygon points="35,175 100,25 130,25 65,175" fill="#FF4D1C" />
+                      <polygon points="90,175 155,25 185,25 120,175" fill="#FF4D1C" />
                     </svg>
-                    <span className="relative z-10 px-2.5 py-0.5 rounded border border-white/60 text-[10px] font-mono uppercase tracking-[0.2em] text-white">
-                      WITH AUDIO
+                    <span className="relative z-10 px-2.5 py-0.5 rounded bg-white/90 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#0A0C10] shadow-xs">
+                      DEMO REEL
                     </span>
-                    <span className="relative z-10 text-xs font-mono text-orange-100">
-                      Click to open &amp; play
+                    <span className="relative z-10 px-3 py-1 rounded-full bg-[#0A0C10] text-white text-[11px] font-semibold shadow-md">
+                      Click to Watch
                     </span>
                   </motion.div>
 
-                  {/* Center Play Button Overlay (When Closed / Paused) */}
-                  {!isPlaying && (
+                  {/* Center Play Button Before Opening */}
+                  {!isOpen && (
                     <div className="absolute inset-0 z-20 flex items-center justify-center">
-                      <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#111216] text-white border-2 border-white/80 flex items-center justify-center shadow-2xl group-hover:scale-110 group-hover:bg-[#2563EB] transition-all duration-300">
+                      <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FF4D1C] text-white border-4 border-white flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform duration-300">
                         <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-1" />
                       </span>
                     </div>
                   )}
-
-                  {/* Floating Controls When Playing */}
-                  {isPlaying && (
-                    <div className="absolute bottom-3 right-3 z-30 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={toggleMute}
-                        aria-label={isMuted ? "Unmute" : "Mute"}
-                        className="w-9 h-9 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white flex items-center justify-center hover:bg-[#2563EB] transition"
-                      >
-                        {isMuted ? (
-                          <VolumeX className="w-4 h-4" />
-                        ) : (
-                          <Volume2 className="w-4 h-4" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleContainerClick();
-                        }}
-                        aria-label="Pause video"
-                        className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white text-xs font-semibold hover:bg-[#FF4D1C] transition"
-                      >
-                        <Pause className="w-3.5 h-3.5" />
-                        Pause
-                      </button>
-                    </div>
-                  )}
                 </div>
-
-                {/* Ground Shadow */}
-                <div className="mx-auto mt-4 w-[82%] h-3.5 rounded-full bg-black/20 blur-md" />
-              </div>
+              </motion.div>
             </motion.div>
+
+            {/* Right-Side Vertical Metrics Rail (Exact Video 99% / 4.9★ / 100+ Position) */}
+            <div className="hidden lg:flex flex-col justify-center gap-6 absolute right-0 top-1/2 -translate-y-1/2 text-right">
+              <div>
+                <div className="font-display text-3xl font-bold text-[#0A0C10]">99%</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  Speed Score
+                </div>
+              </div>
+              <div className="w-10 h-px bg-slate-200 ml-auto" />
+              <div>
+                <div className="font-display text-3xl font-bold text-[#0A0C10]">4.9★</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  Client Rating
+                </div>
+              </div>
+              <div className="w-10 h-px bg-slate-200 ml-auto" />
+              <div>
+                <div className="font-display text-3xl font-bold text-[#FF4D1C]">1 Wk</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  Fast Launch
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Row: Orange CTA on Left + Giant "Delivery" Word on Right (Exact Video Composition) */}
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <a
+              href="#demos"
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-md bg-[#FF4D1C] text-white text-xs sm:text-sm font-semibold hover:bg-[#0A0C10] transition shadow-lg self-start"
+            >
+              Explore Demo Containers
+              <ArrowRight className="w-4 h-4" />
+            </a>
+
+            <div className="font-display font-bold tracking-[-0.045em] leading-[0.88] text-[#0A0C10] text-[clamp(3.2rem,9vw,8rem)] text-left sm:text-right select-none pointer-events-none">
+              Delivery
+            </div>
           </div>
         </div>
       </div>
