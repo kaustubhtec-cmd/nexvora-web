@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import {
-  MessageSquareText,
-  PenTool,
-  Code2,
+  Megaphone,
+  Sparkles,
+  TrendingUp,
   Rocket,
   ArrowRight,
   CheckCircle2,
@@ -17,62 +17,62 @@ interface DiagonalStackSectionProps {
   onRequestSimilar?: (project: Project) => void;
 }
 
-const PROCESS_CARDS = [
+const AD_AND_BUILD_CARDS = [
   {
-    id: "step-01",
+    id: "ad-01",
     step: "01",
-    short: "Share Your Idea",
-    title: "Share Your Vision",
-    tag: "DAY 1 · STRATEGY",
+    short: "Stand Out Online",
+    title: "Stop Looking Like Everyone Else",
+    tag: "NEXVORA AD · BRAND POWER",
     accent: "#2563EB",
     bg: "#111216",
     text: "#FFFFFF",
-    icon: MessageSquareText,
+    icon: Megaphone,
     summary:
-      "Tell us about your business, goals, and favorite styles. We map out the exact pages and structure you need.",
-    points: ["Free consultation & quote", "Clear page & feature plan"],
+      "First impressions happen in 3 seconds. We build bold, unforgettable websites that instantly make your business look like a top global brand.",
+    points: ["Zero generic templates", "Designed to grab instant attention"],
   },
   {
-    id: "step-02",
+    id: "ad-02",
     step: "02",
-    short: "UI/UX Design",
-    title: "Custom UI/UX Design",
-    tag: "DAY 2–3 · DESIGN",
+    short: "How We Design",
+    title: "Custom UI/UX & Wild Animations",
+    tag: "HOW WE BUILD · CRAFT",
     accent: "#0EA5E9",
     bg: "#1E293B",
     text: "#FFFFFF",
-    icon: PenTool,
+    icon: Sparkles,
     summary:
-      "We craft bold, modern layouts, typography, colors, and smooth interactive animations tailored to your brand.",
-    points: ["100% custom visual identity", "Mobile & desktop perfection"],
+      "From layout sketches to smooth 3D interactions, every button, color, and animation is custom-built to work flawlessly on mobile & desktop.",
+    points: ["100% custom UI/UX design", "Smooth scroll & motion effects"],
   },
   {
-    id: "step-03",
+    id: "ad-03",
     step: "03",
-    short: "Custom Code",
-    title: "Fast Custom Development",
-    tag: "DAY 4–6 · ENGINEERING",
+    short: "Built for Sales",
+    title: "Turn Ad Clicks Into Customers",
+    tag: "ADVERTISEMENT · GROWTH",
     accent: "#6366F1",
     bg: "#0F172A",
     text: "#FFFFFF",
-    icon: Code2,
+    icon: TrendingUp,
     summary:
-      "We build your website with clean, high-speed code, SEO optimization, and cyber-security best practices.",
-    points: ["Sub-second load speeds", "Built-in security & SEO"],
+      "Running Instagram, Google, or Meta ads? Our websites load in under a second and guide visitors straight to your inquiry form or checkout.",
+    points: ["High-converting ad landing pages", "SEO & cyber-security built in"],
   },
   {
-    id: "step-04",
+    id: "ad-04",
     step: "04",
-    short: "Go Live",
-    title: "Launch in 1 Week",
-    tag: "DAY 7 · LAUNCH",
+    short: "Launch in 1 Week",
+    title: "Live in 7 Days — From ₹25,000",
+    tag: "LAUNCH OFFER · NEXVORA",
     accent: "#10B981",
     bg: "#2563EB",
     text: "#FFFFFF",
     icon: Rocket,
     summary:
-      "We deploy your website live on global cloud hosting, test every screen, and hand over full control.",
-    points: ["Live global deployment", "Post-launch support included"],
+      "Get a complete, modern, mobile-ready website built and launched in just 1 week — starting at ₹25,000 ($157.58) with full support.",
+    points: ["Fast 1-week delivery", "Free consultation & custom quote"],
   },
 ];
 
@@ -83,40 +83,49 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
     <section className="relative py-24 lg:py-32 bg-[#F5F5F3] border-t border-black/[0.06] overflow-hidden">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center min-h-[520px]">
-          {/* LEFT: Clear Simple Editorial Copy */}
+          {/* LEFT: NEXVORA Advertisement & How We Build Pitch */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-slate-400">
-              <div>01 · HOW WE WORK</div>
-              <div className="text-slate-600 mt-0.5">LAUNCH TIME: 1 WEEK</div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2563EB]/10 border border-[#2563EB]/25 text-[11px] font-mono uppercase tracking-[0.18em] text-[#2563EB] font-semibold">
+              <Megaphone className="w-3.5 h-3.5" />
+              Why Choose NEXVORA Web
             </div>
 
             <h2 className="font-serif text-4xl sm:text-5xl leading-[1.06] tracking-[-0.02em] text-[#111216]">
-              From your idea to a live website in{" "}
-              <em className="italic text-[#2563EB]">four simple steps.</em>
+              How we build websites that{" "}
+              <em className="italic text-[#2563EB]">grow your business.</em>
             </h2>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              No confusing jargon or months of waiting. Click any step on the
-              right or tap a card in the 3D stack to see how we launch your
-              website.
+              Need a website that actually brings customers? Explore how NEXVORA
+              designs, animates, and launches high-converting websites starting
+              at <strong className="text-[#111216]">₹25,000</strong> in just{" "}
+              <strong className="text-[#111216]">1 week</strong>.
             </p>
 
-            <a
-              href="#contact"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#111216] text-white text-xs font-semibold hover:bg-[#2563EB] transition shadow-md"
-            >
-              Start Step 01 Now
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="#contact"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#111216] text-white text-xs font-semibold hover:bg-[#2563EB] transition shadow-md"
+              >
+                Get Your Website
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="#pricing"
+                className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-white border border-black/15 text-[#111216] text-xs font-semibold hover:border-[#2563EB] transition"
+              >
+                See Packages
+              </a>
+            </div>
           </div>
 
-          {/* CENTER: Interactive 3D Diagonal Blueprint Card Stack */}
+          {/* CENTER: Interactive 3D Advertisement & Build Card Stack */}
           <div className="lg:col-span-5 relative flex items-center justify-center min-h-[380px] [perspective:1200px]">
             <div className="relative w-full h-[350px] flex items-center justify-center">
-              {PROCESS_CARDS.map((card, idx) => {
+              {AD_AND_BUILD_CARDS.map((card, idx) => {
                 const Icon = card.icon;
                 const isActive = idx === activeIdx;
-                const centerOffset = idx - (PROCESS_CARDS.length - 1) / 2;
+                const centerOffset = idx - (AD_AND_BUILD_CARDS.length - 1) / 2;
 
                 return (
                   <motion.div
@@ -137,7 +146,7 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                     }}
                     transition={{ type: "spring", stiffness: 230, damping: 23 }}
                     style={{ backgroundColor: card.bg, color: card.text }}
-                    className="absolute w-[285px] sm:w-[340px] rounded-3xl p-6 sm:p-7 border border-white/15 shadow-[0_28px_65px_-16px_rgba(0,0,0,0.42)] cursor-pointer flex flex-col justify-between min-h-[275px]"
+                    className="absolute w-[285px] sm:w-[345px] rounded-3xl p-6 sm:p-7 border border-white/15 shadow-[0_28px_65px_-16px_rgba(0,0,0,0.42)] cursor-pointer flex flex-col justify-between min-h-[280px]"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-5">
@@ -147,15 +156,12 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                         >
                           <Icon className="w-5 h-5" />
                         </div>
-                        <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/60">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/65">
                           {card.tag}
                         </span>
                       </div>
 
-                      <div className="font-mono text-xs text-blue-300 font-bold">
-                        STEP {card.step}
-                      </div>
-                      <h3 className="font-display text-2xl font-bold mt-1">
+                      <h3 className="font-display text-2xl font-bold leading-snug">
                         {card.title}
                       </h3>
                       <p className="mt-2.5 text-xs sm:text-sm text-white/80 leading-relaxed">
@@ -167,7 +173,7 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                       {card.points.map((pt) => (
                         <div
                           key={pt}
-                          className="flex items-center gap-2 text-xs text-white/90"
+                          className="flex items-center gap-2 text-xs text-white/95"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           <span>{pt}</span>
@@ -180,9 +186,9 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
             </div>
           </div>
 
-          {/* RIGHT: Vertical Step Selector Rail */}
+          {/* RIGHT: Interactive Highlight Rail */}
           <div className="lg:col-span-3 flex flex-col lg:items-end space-y-3">
-            {PROCESS_CARDS.map((card, idx) => {
+            {AD_AND_BUILD_CARDS.map((card, idx) => {
               const active = idx === activeIdx;
               return (
                 <button
