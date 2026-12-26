@@ -15,7 +15,12 @@ import {
   ArrowUpRight,
   Globe,
 } from "lucide-react";
-import { NexvoraRobot3D, type RobotState } from "./NexvoraRobot3D";
+import {
+  NexvoraRobot3D,
+  type RobotActionTrigger,
+  type RobotFaceMood,
+  type RobotState,
+} from "./NexvoraRobot3D";
 
 interface ActionLink {
   label: string;
@@ -122,6 +127,13 @@ export function NexvoraAiAssistant() {
     window.speechSynthesis.onvoiceschanged = loadVoices;
   }, []);
   const [robotState, setRobotState] = useState<RobotState>("idle");
+  const [faceMood, setFaceMood] = useState<RobotFaceMood>("normal");
+  const [actionTrigger, setActionTrigger] = useState<RobotActionTrigger | null>(
+    null
+  );
+  const [slapBubble, setSlapBubble] = useState<string | null>(null);
+  const stuntIndexRef = useRef(0);
+  const slapIndexRef = useRef(0);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [liveTalk, setLiveTalk] = useState(false);
@@ -229,6 +241,91 @@ export function NexvoraAiAssistant() {
       }, 600);
     } catch {}
   }, []);
+
+  const playEffectSound = useCallback((kind: "slap" | "stunt") => {
+    if (typeof window === "undefined") return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      if (kind === "slap") {
+        // Playful cartoon Talking-Tom bonk/slap
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(310, now + 0.28);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else {
+        // Futuristic stunt whoosh
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(1120, now + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.45);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      }
+      setTimeout(() => ctx.close().catch(() => {}), 600);
+    } catch {}
+  }, []);
+
+  const triggerStunt = (stuntType?: "flip" | "spin" | "dance") => {
+    const stunts: ("flip" | "spin" | "dance")[] = ["flip", "spin", "dance"];
+    const chosen = stuntType || stunts[stuntIndexRef.current % stunts.length];
+    stuntIndexRef.current += 1;
+    playEffectSound("stunt");
+    setActionTrigger({ type: chosen, id: Date.now() });
+    const labels: Record<"flip" | "spin" | "dance", string> = {
+      flip: "⚡ 360° Backflip!",
+      spin: "🌀 Tornado Spin!",
+      dance: "💃 Holo Dance!",
+    };
+    setSlapBubble(labels[chosen]);
+    setTimeout(() => setSlapBubble(null), 1600);
+  };
+
+  const handleSlapRobot = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hitLeft = e.clientX - rect.left < rect.width / 2;
+    playEffectSound("slap");
+    setActionTrigger({
+      type: hitLeft ? "slap-left" : "slap-right",
+      id: Date.now(),
+    });
+    const reactionsEn = [
+      "Ouch! Hey, watch the titanium!",
+      "Whoa! My hologram circuits!",
+      "Hey! That tickled my sensors!",
+      "Easy there! I'm a friendly AI!",
+    ];
+    const reactionsHi = [
+      "अरे! धीरे मारो, मेरे सर्किट हिल गए!",
+      "आउच! मेरा होलोग्राम हिल गया!",
+      "हे! गुदगुदी हो रही है!",
+    ];
+    const pool = lang === "hi" ? reactionsHi : reactionsEn;
+    const line = pool[slapIndexRef.current % pool.length];
+    slapIndexRef.current += 1;
+    setSlapBubble(`💥 ${line}`);
+    setTimeout(() => setSlapBubble(null), 2200);
+    if (voiceEnabled && !isListening) {
+      void speakText(line, lang);
+    }
+  };
 
   const speakText = useCallback(
     async (text: string, targetLang: LangMode) => {
@@ -860,19 +957,96 @@ export function NexvoraAiAssistant() {
                 </span>
               </motion.div>
 
-              {/* Full 3D Hologram Robot (Head + Torso + Arms + Rings) */}
+              {/* Full 3D Hologram Robot (Click / Tap to Slap like Talking Tom!) */}
               <motion.div
                 initial={{ opacity: 0, y: 36, scale: 0.65 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                className="relative z-10 -mt-1"
+                onClick={handleSlapRobot}
+                title="Click or tap the robot to poke / slap!"
+                className="relative z-10 -mt-3 cursor-pointer active:scale-95 transition-transform"
               >
-                <NexvoraRobot3D state={robotState} size={186} hologramMode />
+                <NexvoraRobot3D
+                  state={robotState}
+                  size={180}
+                  hologramMode
+                  faceMood={faceMood}
+                  actionTrigger={actionTrigger}
+                />
               </motion.div>
+
+              {/* Playful Talking-Tom Reaction / Stunt Pop Bubble */}
+              <AnimatePresence>
+                {slapBubble && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.85 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.9 }}
+                    className="absolute top-2 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-[#04142E]/85 border border-[#00E5FF]/65 text-[11px] font-semibold text-cyan-50 shadow-[0_0_18px_rgba(0,229,255,0.5)] whitespace-nowrap pointer-events-none"
+                  >
+                    {slapBubble}
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Glowing Projector Base Emitter Disc */}
               <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-3 rounded-full bg-cyan-300/70 blur-md pointer-events-none" />
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-white shadow-[0_0_18px_4px_#00E5FF] pointer-events-none" />
+            </div>
+
+            {/* Interactive Face Emoji Customizer & Stunt Controls Bar */}
+            <div className="px-3 py-1.5 bg-[#031026]/45 border-b border-[#00E5FF]/20 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: "normal", icon: "🤖", label: "Normal" },
+                    { id: "happy", icon: "😊", label: "Happy" },
+                    { id: "angry", icon: "😠", label: "Angry" },
+                    { id: "sad", icon: "😢", label: "Sad" },
+                    { id: "cool", icon: "😎", label: "Cool" },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setFaceMood(m.id)}
+                    title={`Face: ${m.label}`}
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs transition border ${
+                      faceMood === m.id
+                        ? "bg-[#00E5FF]/30 border-[#00E5FF] scale-110 shadow-[0_0_10px_rgba(0,229,255,0.6)]"
+                        : "bg-white/6 border-white/10 hover:bg-white/15"
+                    }`}
+                  >
+                    {m.icon}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => triggerStunt("flip")}
+                  title="360° Backflip Stunt"
+                  className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
+                >
+                  ⚡ Flip
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerStunt("spin")}
+                  title="360° Tornado Spin"
+                  className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
+                >
+                  🌀 Spin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerStunt("dance")}
+                  title="Hologram Dance"
+                  className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
+                >
+                  💃 Dance
+                </button>
+              </div>
             </div>
 
             {/* Messages */}

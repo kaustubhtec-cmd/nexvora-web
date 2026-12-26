@@ -11,10 +11,19 @@ export type RobotState =
   | "happy"
   | "error";
 
+export type RobotFaceMood = "normal" | "happy" | "angry" | "sad" | "cool";
+
+export interface RobotActionTrigger {
+  type: "flip" | "spin" | "dance" | "slap-left" | "slap-right";
+  id: number;
+}
+
 interface NexvoraRobot3DProps {
   state: RobotState;
   size?: number;
   hologramMode?: boolean;
+  faceMood?: RobotFaceMood;
+  actionTrigger?: RobotActionTrigger | null;
   className?: string;
 }
 
@@ -22,14 +31,43 @@ export function NexvoraRobot3D({
   state,
   size = 88,
   hologramMode = false,
+  faceMood = "normal",
+  actionTrigger = null,
   className = "",
 }: NexvoraRobot3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<RobotState>(state);
+  const faceMoodRef = useRef<RobotFaceMood>(faceMood);
+  const activeActionRef = useRef<{
+    type: RobotActionTrigger["type"];
+    startTime: number;
+    duration: number;
+  } | null>(null);
+  const clockTimeRef = useRef(0);
 
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  useEffect(() => {
+    faceMoodRef.current = faceMood;
+  }, [faceMood]);
+
+  useEffect(() => {
+    if (!actionTrigger) return;
+    const duration =
+      actionTrigger.type === "dance"
+        ? 2.1
+        : actionTrigger.type === "slap-left" ||
+          actionTrigger.type === "slap-right"
+        ? 1.75
+        : 1.15;
+    activeActionRef.current = {
+      type: actionTrigger.type,
+      startTime: clockTimeRef.current,
+      duration,
+    };
+  }, [actionTrigger]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -46,7 +84,11 @@ export function NexvoraRobot3D({
         0.1,
         50
       );
-      camera.position.set(0, hologramMode ? -0.15 : 0.15, hologramMode ? 5.65 : 4.15);
+      camera.position.set(
+        0,
+        hologramMode ? -0.15 : 0.15,
+        hologramMode ? 5.65 : 4.15
+      );
 
       renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -61,10 +103,8 @@ export function NexvoraRobot3D({
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
 
-      // Studio + Holographic cyan/violet lighting
-      const ambient = new THREE.AmbientLight(0xdbeafe, 1.0);
-      scene.add(ambient);
-
+      // Studio + Holographic lighting
+      scene.add(new THREE.AmbientLight(0xdbeafe, 1.0));
       const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
       keyLight.position.set(3, 4.5, 4);
       scene.add(keyLight);
@@ -85,11 +125,7 @@ export function NexvoraRobot3D({
       cyanProjectorLight.position.set(0, -2.6, 1.4);
       scene.add(cyanProjectorLight);
 
-      // Root floating group
       const robotGroup = new THREE.Group();
-      if (hologramMode) {
-        robotGroup.position.y = 0.25;
-      }
       scene.add(robotGroup);
 
       // Materials
@@ -137,6 +173,21 @@ export function NexvoraRobot3D({
         color: 0x38bdf8,
         emissive: 0x00d4ff,
         emissiveIntensity: 2.2,
+        roughness: 0.15,
+      });
+
+      const coolShadesMat = new THREE.MeshStandardMaterial({
+        color: 0x020617,
+        emissive: 0x00e5ff,
+        emissiveIntensity: 0.75,
+        metalness: 0.95,
+        roughness: 0.05,
+      });
+
+      const starMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xfacc15,
+        emissiveIntensity: 2.6,
         roughness: 0.15,
       });
 
@@ -191,18 +242,40 @@ export function NexvoraRobot3D({
       rightEye.position.set(0.27, 0.02, 0.96);
       headGroup.add(rightEye);
 
-      const browGeo = new THREE.CapsuleGeometry(0.022, 0.14, 8, 12);
+      const browGeo = new THREE.CapsuleGeometry(0.024, 0.16, 8, 12);
       const leftBrow = new THREE.Mesh(browGeo, eyeMat);
-      leftBrow.rotation.z = Math.PI / 2 + 0.15;
-      leftBrow.position.set(-0.27, 0.28, 0.94);
+      leftBrow.rotation.z = Math.PI / 2 + 0.12;
+      leftBrow.position.set(-0.27, 0.28, 0.95);
       headGroup.add(leftBrow);
 
       const rightBrow = new THREE.Mesh(browGeo, eyeMat);
-      rightBrow.rotation.z = Math.PI / 2 - 0.15;
-      rightBrow.position.set(0.27, 0.28, 0.94);
+      rightBrow.rotation.z = Math.PI / 2 - 0.12;
+      rightBrow.position.set(0.27, 0.28, 0.95);
       headGroup.add(rightBrow);
 
-      // Speaking lip-sync mouth bars
+      // Cool cyber shades visor (visible when faceMood === "cool")
+      const coolShades = new THREE.Mesh(
+        new THREE.BoxGeometry(0.92, 0.22, 0.12),
+        coolShadesMat
+      );
+      coolShades.position.set(0, 0.04, 1.0);
+      coolShades.visible = false;
+      headGroup.add(coolShades);
+
+      // Talking Tom dizzy stars orbiting above head when slapped!
+      const dizzyStarsGroup = new THREE.Group();
+      dizzyStarsGroup.position.set(0, 1.08, 0);
+      dizzyStarsGroup.visible = false;
+      const starGeo = new THREE.OctahedronGeometry(0.1, 0);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const star = new THREE.Mesh(starGeo, starMat);
+        star.position.set(Math.cos(a) * 0.72, 0, Math.sin(a) * 0.72);
+        dizzyStarsGroup.add(star);
+      }
+      headGroup.add(dizzyStarsGroup);
+
+      // Mouth bars
       const mouthGroup = new THREE.Group();
       mouthGroup.position.set(0, -0.26, 0.95);
       const mouthBars: THREE.Mesh[] = [];
@@ -244,7 +317,7 @@ export function NexvoraRobot3D({
         headGroup.add(earCore);
       }
 
-      // Full Hologram Body (Torso + Glowing Chest Core + Articulated Arms + Concentric Holo Rings)
+      // Full Hologram Body
       let leftArm: THREE.Mesh | null = null;
       let rightArm: THREE.Mesh | null = null;
       let chestCore: THREE.Mesh | null = null;
@@ -252,7 +325,6 @@ export function NexvoraRobot3D({
       const holoParticles: THREE.Mesh[] = [];
 
       if (hologramMode) {
-        // Sleek neck joint
         const neck = new THREE.Mesh(
           new THREE.CylinderGeometry(0.22, 0.26, 0.24, 24),
           darkTrim
@@ -260,7 +332,6 @@ export function NexvoraRobot3D({
         neck.position.set(0, -0.96, 0);
         robotGroup.add(neck);
 
-        // Metallic tapered torso
         const torso = new THREE.Mesh(
           new THREE.CylinderGeometry(0.64, 0.34, 1.02, 32),
           silverMetal
@@ -268,7 +339,6 @@ export function NexvoraRobot3D({
         torso.position.set(0, -1.52, 0);
         robotGroup.add(torso);
 
-        // Rounded lower torso cap
         const torsoBottom = new THREE.Mesh(
           new THREE.SphereGeometry(0.34, 24, 16),
           darkTrim
@@ -276,7 +346,6 @@ export function NexvoraRobot3D({
         torsoBottom.position.set(0, -2.02, 0);
         robotGroup.add(torsoBottom);
 
-        // Glowing electric-blue chest core
         const chestTrim = new THREE.Mesh(
           new THREE.TorusGeometry(0.21, 0.032, 14, 32),
           darkTrim
@@ -292,7 +361,6 @@ export function NexvoraRobot3D({
         chestCore.position.set(0, -1.46, 0.55);
         robotGroup.add(chestCore);
 
-        // Sleek floating articulated arms
         const armGeo = new THREE.CapsuleGeometry(0.13, 0.56, 12, 20);
         leftArm = new THREE.Mesh(armGeo, silverMetal);
         leftArm.position.set(-0.92, -1.54, 0.06);
@@ -304,7 +372,6 @@ export function NexvoraRobot3D({
         rightArm.rotation.z = 0.34;
         robotGroup.add(rightArm);
 
-        // Concentric cyan holographic rings around waist
         holoRingsGroup = new THREE.Group();
         holoRingsGroup.position.set(0, -1.35, 0);
         holoRingsGroup.rotation.x = 0.28;
@@ -325,7 +392,6 @@ export function NexvoraRobot3D({
         r2.position.y = -0.18;
         holoRingsGroup.add(r2);
 
-        // Rising holographic light particles
         const pGeo = new THREE.SphereGeometry(0.032, 8, 8);
         for (let i = 0; i < 18; i++) {
           const p = new THREE.Mesh(pGeo, earGlowMat);
@@ -342,7 +408,7 @@ export function NexvoraRobot3D({
         }
       }
 
-      // Dotted electric-blue orbit ring
+      // Orbit ring
       const orbitGroup = new THREE.Group();
       orbitGroup.position.set(0, hologramMode ? -1.4 : -0.18, 0);
       orbitGroup.rotation.x = 0.32;
@@ -358,14 +424,14 @@ export function NexvoraRobot3D({
         orbitGroup.add(dot);
       }
 
-      // Mouse tracking
+      // Full-range smooth cursor tracking!
       let targetLookX = 0;
       let targetLookY = 0;
       const onPointerMove = (e: PointerEvent) => {
         const nx = (e.clientX / window.innerWidth) * 2 - 1;
         const ny = (e.clientY / window.innerHeight) * 2 - 1;
-        targetLookX = Math.max(-0.28, Math.min(0.28, nx * 0.26));
-        targetLookY = Math.max(-0.18, Math.min(0.18, ny * 0.18));
+        targetLookX = Math.max(-0.55, Math.min(0.55, nx * 0.52));
+        targetLookY = Math.max(-0.32, Math.min(0.32, ny * 0.32));
       };
       window.addEventListener("pointermove", onPointerMove, { passive: true });
 
@@ -375,49 +441,123 @@ export function NexvoraRobot3D({
       const animate = () => {
         rafId = requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
+        clockTimeRef.current = t;
         const mode = stateRef.current;
+        const mood = faceMoodRef.current;
 
+        // Check active stunt or slap animation
+        let actionProgress = -1;
+        let actionType: RobotActionTrigger["type"] | null = null;
+        if (activeActionRef.current) {
+          const elapsed = t - activeActionRef.current.startTime;
+          if (elapsed <= activeActionRef.current.duration) {
+            actionProgress = elapsed / activeActionRef.current.duration;
+            actionType = activeActionRef.current.type;
+          } else {
+            activeActionRef.current = null;
+          }
+        }
+
+        const isSlapped =
+          actionType === "slap-left" || actionType === "slap-right";
+
+        // Base floating + stunt body kinematics
         const baseY = hologramMode ? 0.38 : 0;
-        const floatAmp =
-          mode === "happy" ? 0.14 : mode === "speaking" ? 0.11 : 0.08;
-        const floatSpeed =
-          mode === "happy" ? 4.2 : mode === "thinking" ? 3.0 : 2.1;
-        robotGroup.position.y = baseY + Math.sin(t * floatSpeed) * floatAmp;
+        let bodyY =
+          baseY +
+          Math.sin(t * (mode === "happy" || mood === "happy" ? 4.0 : 2.1)) *
+            (mood === "sad" ? 0.04 : 0.085);
+        let bodyX = 0;
+        let bodyRotX = 0;
+        let bodyRotY = 0;
+        let bodyRotZ = 0;
 
+        if (actionType === "flip") {
+          const p = actionProgress;
+          bodyRotX = -p * Math.PI * 2;
+          bodyY = baseY + Math.sin(p * Math.PI) * 0.62;
+        } else if (actionType === "spin") {
+          const p = actionProgress;
+          bodyRotY = p * Math.PI * 4;
+          bodyY = baseY + Math.sin(p * Math.PI) * 0.35;
+        } else if (actionType === "dance") {
+          const p = actionProgress;
+          bodyX = Math.sin(p * Math.PI * 6) * 0.28;
+          bodyY = baseY + Math.abs(Math.sin(p * Math.PI * 6)) * 0.24;
+          bodyRotZ = Math.sin(p * Math.PI * 6) * 0.16;
+          bodyRotY = Math.sin(p * Math.PI * 3) * 0.35;
+        } else if (isSlapped) {
+          const dir = actionType === "slap-left" ? 1 : -1;
+          const decay = 1 - actionProgress;
+          bodyX = dir * Math.sin(actionProgress * Math.PI * 4) * 0.36 * decay;
+          bodyRotZ = -dir * Math.sin(actionProgress * Math.PI * 5) * 0.42 * decay;
+          bodyRotY = dir * Math.sin(actionProgress * Math.PI * 3) * 0.7 * decay;
+        }
+
+        robotGroup.position.set(bodyX, bodyY, 0);
+        robotGroup.rotation.set(bodyRotX, bodyRotY, bodyRotZ);
+
+        // Dizzy stars when slapped
+        dizzyStarsGroup.visible = isSlapped;
+        if (isSlapped) {
+          dizzyStarsGroup.rotation.y = t * 7.5;
+        }
+
+        // Orbit rings
         const orbitSpeed =
-          mode === "thinking" ? 2.6 : mode === "listening" ? 1.9 : 0.85;
+          actionType === "spin"
+            ? 6.0
+            : mode === "thinking"
+            ? 2.6
+            : mode === "listening"
+            ? 1.9
+            : 0.85;
         orbitGroup.rotation.y = t * orbitSpeed;
 
         if (holoRingsGroup) {
-          holoRingsGroup.rotation.y = -t * (mode === "speaking" ? 1.8 : 0.9);
+          holoRingsGroup.rotation.y =
+            -t * (actionType === "spin" ? 5.5 : mode === "speaking" ? 1.8 : 0.9);
           holoRingsGroup.rotation.z = Math.sin(t * 1.2) * 0.08;
         }
 
-        // Articulated arm gestures when speaking or happy
+        // Arms animation
         if (leftArm && rightArm) {
-          const speakWave =
-            mode === "speaking"
-              ? Math.sin(t * 7.5) * 0.22
-              : mode === "happy"
-              ? Math.sin(t * 5.5) * 0.28
-              : Math.sin(t * 1.8) * 0.06;
-          leftArm.rotation.z = -0.34 - speakWave;
-          rightArm.rotation.z = 0.34 + speakWave;
-          leftArm.position.y = -1.54 + Math.sin(t * 2.5) * 0.04;
-          rightArm.position.y = -1.54 + Math.cos(t * 2.5) * 0.04;
+          if (actionType === "spin" || actionType === "flip") {
+            leftArm.rotation.z = -1.25;
+            rightArm.rotation.z = 1.25;
+          } else if (actionType === "dance") {
+            const d = Math.sin(t * 14) * 0.65;
+            leftArm.rotation.z = -0.75 + d;
+            rightArm.rotation.z = 0.75 + d;
+          } else if (isSlapped) {
+            leftArm.rotation.z = -1.1 + Math.sin(t * 22) * 0.3;
+            rightArm.rotation.z = 1.1 - Math.sin(t * 22) * 0.3;
+          } else if (mood === "angry") {
+            leftArm.rotation.z = -0.58 + Math.sin(t * 16) * 0.08;
+            rightArm.rotation.z = 0.58 - Math.sin(t * 16) * 0.08;
+          } else if (mood === "sad") {
+            leftArm.rotation.z = -0.14;
+            rightArm.rotation.z = 0.14;
+          } else {
+            const speakWave =
+              mode === "speaking"
+                ? Math.sin(t * 7.5) * 0.24
+                : mode === "happy" || mood === "happy"
+                ? Math.sin(t * 5.5) * 0.28
+                : Math.sin(t * 1.8) * 0.06;
+            leftArm.rotation.z = -0.34 - speakWave;
+            rightArm.rotation.z = 0.34 + speakWave;
+          }
         }
 
         if (chestCore) {
           const pulse =
-            mode === "speaking"
-              ? 1 + Math.abs(Math.sin(t * 11)) * 0.24
-              : mode === "listening"
-              ? 1 + Math.abs(Math.sin(t * 6)) * 0.18
-              : 1 + Math.sin(t * 2.5) * 0.06;
+            mode === "speaking" || isSlapped
+              ? 1 + Math.abs(Math.sin(t * 12)) * 0.28
+              : 1 + Math.sin(t * 2.5) * 0.07;
           chestCore.scale.set(pulse, pulse, 0.5);
         }
 
-        // Rising holographic particles
         for (const p of holoParticles) {
           const { angle, radius, speed } = p.userData as {
             angle: number;
@@ -431,51 +571,78 @@ export function NexvoraRobot3D({
           p.position.z = Math.sin(a) * radius;
         }
 
-        // Head orientation
+        // Head orientation (follows cursor smoothly!)
         let desiredRotY = targetLookX;
         let desiredRotX = targetLookY;
         let desiredRotZ = 0;
 
-        if (mode === "listening") {
-          desiredRotZ = Math.sin(t * 2.5) * 0.12 + 0.08;
-          desiredRotX = -0.06;
-        } else if (mode === "thinking") {
-          desiredRotY = Math.sin(t * 2.2) * 0.25;
-          desiredRotX = -0.1 + Math.cos(t * 1.8) * 0.06;
-        } else if (mode === "speaking") {
-          desiredRotY = targetLookX * 0.6 + Math.sin(t * 5.2) * 0.09;
-          desiredRotX = Math.sin(t * 7.5) * 0.05;
-        } else if (mode === "happy") {
-          desiredRotZ = Math.sin(t * 6) * 0.1;
-          desiredRotX = -0.08;
-        } else if (mode === "error") {
-          desiredRotZ = -0.14;
-          desiredRotX = 0.08;
+        if (mood === "sad") {
+          desiredRotX = targetLookY * 0.5 + 0.18;
+          desiredRotZ = -0.1;
+        } else if (mood === "angry") {
+          desiredRotX = targetLookY * 0.7 - 0.08;
+          desiredRotZ = Math.sin(t * 24) * 0.025;
+        } else if (mood === "cool") {
+          desiredRotZ = 0.09;
         }
 
-        headGroup.rotation.y += (desiredRotY - headGroup.rotation.y) * 0.08;
-        headGroup.rotation.x += (desiredRotX - headGroup.rotation.x) * 0.08;
-        headGroup.rotation.z += (desiredRotZ - headGroup.rotation.z) * 0.08;
+        if (mode === "listening") {
+          desiredRotZ = Math.sin(t * 2.5) * 0.12 + 0.08;
+        } else if (mode === "thinking") {
+          desiredRotY = Math.sin(t * 2.2) * 0.28;
+        } else if (mode === "speaking") {
+          desiredRotY = targetLookX * 0.75 + Math.sin(t * 5.2) * 0.08;
+          desiredRotX = targetLookY * 0.65 + Math.sin(t * 7.5) * 0.04;
+        }
 
-        if (mode === "error") {
+        headGroup.rotation.y += (desiredRotY - headGroup.rotation.y) * 0.12;
+        headGroup.rotation.x += (desiredRotX - headGroup.rotation.x) * 0.12;
+        headGroup.rotation.z += (desiredRotZ - headGroup.rotation.z) * 0.12;
+
+        // Eye & Eyebrow Expressions by Face Mood / State
+        coolShades.visible = mood === "cool" && !isSlapped;
+
+        if (isSlapped || mode === "error") {
           eyeMat.color.setHex(0xf97316);
-          eyeMat.emissive.setHex(0xea580c);
-          eyeMat.emissiveIntensity = 2.0;
-        } else if (mode === "listening") {
-          eyeMat.color.setHex(0x38bdf8);
-          eyeMat.emissive.setHex(0x00f0ff);
-          eyeMat.emissiveIntensity = 2.9 + Math.sin(t * 8) * 0.6;
-        } else if (mode === "happy") {
+          eyeMat.emissive.setHex(0xef4444);
+          eyeMat.emissiveIntensity = 2.8;
+          leftBrow.rotation.z = Math.PI / 2 + 0.35;
+          rightBrow.rotation.z = Math.PI / 2 - 0.35;
+        } else if (mood === "angry") {
+          eyeMat.color.setHex(0xff3b30);
+          eyeMat.emissive.setHex(0xdc2626);
+          eyeMat.emissiveIntensity = 3.0;
+          leftBrow.rotation.z = Math.PI / 2 - 0.42;
+          rightBrow.rotation.z = Math.PI / 2 + 0.42;
+          leftBrow.position.y = 0.23;
+          rightBrow.position.y = 0.23;
+        } else if (mood === "sad") {
+          eyeMat.color.setHex(0x60a5fa);
+          eyeMat.emissive.setHex(0x3b82f6);
+          eyeMat.emissiveIntensity = 1.9;
+          leftBrow.rotation.z = Math.PI / 2 + 0.38;
+          rightBrow.rotation.z = Math.PI / 2 - 0.38;
+          leftBrow.position.y = 0.29;
+          rightBrow.position.y = 0.29;
+        } else if (mood === "happy" || mode === "happy") {
           eyeMat.color.setHex(0x22d3ee);
           eyeMat.emissive.setHex(0x00e5ff);
           eyeMat.emissiveIntensity = 3.0;
+          leftBrow.rotation.z = Math.PI / 2 + 0.18;
+          rightBrow.rotation.z = Math.PI / 2 - 0.18;
+          leftBrow.position.y = 0.31;
+          rightBrow.position.y = 0.31;
         } else {
           eyeMat.color.setHex(0x00e5ff);
           eyeMat.emissive.setHex(0x00c8ff);
-          eyeMat.emissiveIntensity = 2.5;
+          eyeMat.emissiveIntensity = mode === "listening" ? 3.0 : 2.5;
+          leftBrow.rotation.z = Math.PI / 2 + 0.12;
+          rightBrow.rotation.z = Math.PI / 2 - 0.12;
+          leftBrow.position.y = 0.28;
+          rightBrow.position.y = 0.28;
         }
 
-        // Natural blinking
+        // Blinking
         let blinkScaleY = 1;
         if (t >= nextBlinkAt) {
           const blinkElapsed = t - nextBlinkAt;
@@ -489,34 +656,42 @@ export function NexvoraRobot3D({
           }
         }
 
-        if (mode === "thinking") {
-          leftEye.scale.set(1, 0.72 + Math.sin(t * 6) * 0.25, 1);
-          rightEye.scale.set(1, 0.72 + Math.cos(t * 6) * 0.25, 1);
-        } else if (mode === "happy") {
-          leftEye.scale.set(1.12, 0.78 * blinkScaleY, 1);
-          rightEye.scale.set(1.12, 0.78 * blinkScaleY, 1);
+        if (isSlapped) {
+          leftEye.scale.set(1.25, 0.38, 1);
+          rightEye.scale.set(0.85, 1.15, 1);
+        } else if (mood === "happy" || mode === "happy") {
+          leftEye.scale.set(1.18, 0.65 * blinkScaleY, 1);
+          rightEye.scale.set(1.18, 0.65 * blinkScaleY, 1);
+        } else if (mood === "angry") {
+          leftEye.scale.set(1.05, 0.72 * blinkScaleY, 1);
+          rightEye.scale.set(1.05, 0.72 * blinkScaleY, 1);
+        } else if (mood === "sad") {
+          leftEye.scale.set(0.92, 0.78 * blinkScaleY, 1);
+          rightEye.scale.set(0.92, 0.78 * blinkScaleY, 1);
         } else {
           leftEye.scale.set(1, blinkScaleY, 1);
           rightEye.scale.set(1, blinkScaleY, 1);
         }
 
-        // Mouth lip-sync
+        // Mouth animation
         if (mode === "speaking") {
           mouthGroup.visible = true;
           mouthBars.forEach((bar, idx) => {
             const wave = 0.55 + Math.abs(Math.sin(t * 14 + idx * 1.4)) * 1.45;
             bar.scale.set(wave, 1.15, 1);
           });
-        } else if (mode === "happy") {
+        } else if (mood === "happy" || mode === "happy") {
           mouthGroup.visible = true;
           mouthBars.forEach((bar, idx) => {
-            bar.scale.set(idx === 1 ? 1.25 : 0.75, 0.85, 1);
+            bar.scale.set(idx === 1 ? 1.35 : 0.8, 0.85, 1);
           });
-        } else if (mode === "listening") {
+        } else if (mood === "angry" || isSlapped) {
+          mouthGroup.visible = true;
+          mouthBars.forEach((bar) => bar.scale.set(0.9, 1.25, 1));
+        } else if (mood === "sad") {
           mouthGroup.visible = true;
           mouthBars.forEach((bar, idx) => {
-            const pulse = 0.45 + Math.abs(Math.sin(t * 6 + idx)) * 0.55;
-            bar.scale.set(pulse, 0.7, 1);
+            bar.scale.set(idx === 1 ? 0.55 : 0.4, 0.7, 1);
           });
         } else {
           mouthGroup.visible = false;
