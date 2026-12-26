@@ -222,21 +222,46 @@ export function NexvoraAiAssistant() {
         // Gracefully fall back to browser speech synthesis below
       }
 
-      // 2. Fallback: Browser SpeechSynthesis (English / Hindi)
+      // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice (English / Hindi)
       if (!("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = targetLang === "hi" ? "hi-IN" : "en-IN";
-        utter.rate = 1.02;
-        utter.pitch = 1.04;
+        utter.rate = 0.99;
+        utter.pitch = 1.08;
+
+        const pickFemaleVoice = (voices: SpeechSynthesisVoice[]) => {
+          const priorityPatterns =
+            targetLang === "hi"
+              ? [/swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+              : [
+                  /aria.*natural/i,
+                  /jenny.*natural/i,
+                  /neerja.*natural/i,
+                  /sonia.*natural/i,
+                  /google uk english female/i,
+                  /google us english/i,
+                  /samantha/i,
+                  /zira/i,
+                  /heera/i,
+                  /victoria/i,
+                  /karen/i,
+                  /female/i,
+                ];
+          for (const pat of priorityPatterns) {
+            const match = voices.find((v) => pat.test(v.name));
+            if (match) return match;
+          }
+          return voices.find((v) =>
+            targetLang === "hi"
+              ? v.lang.toLowerCase().startsWith("hi")
+              : v.lang.toLowerCase().startsWith("en")
+          );
+        };
 
         const voices = window.speechSynthesis.getVoices();
-        const preferred = voices.find((v) =>
-          targetLang === "hi"
-            ? v.lang.toLowerCase().startsWith("hi")
-            : v.lang.toLowerCase().startsWith("en")
-        );
+        const preferred = pickFemaleVoice(voices);
         if (preferred) utter.voice = preferred;
 
         utter.onstart = () => {
@@ -453,10 +478,16 @@ export function NexvoraAiAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.94 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-3 w-[calc(100vw-2rem)] sm:w-[390px] max-h-[78vh] flex flex-col rounded-3xl bg-[#070B14]/95 backdrop-blur-2xl border border-[#00A3FF]/35 text-white shadow-[0_24px_80px_-10px_rgba(0,115,255,0.5)] overflow-hidden"
+            className="relative mb-3 w-[calc(100vw-2rem)] sm:w-[395px] max-h-[80vh] flex flex-col rounded-3xl bg-[#041026]/32 backdrop-blur-md border border-[#00E5FF]/45 text-white shadow-[0_0_55px_-8px_rgba(0,200,255,0.45),inset_0_0_32px_rgba(0,180,255,0.14)] overflow-hidden"
           >
-            {/* Top Bar */}
-            <div className="px-4 py-2.5 bg-[#060B17]/95 border-b border-[#00C8FF]/20 flex items-center justify-between gap-2 shrink-0">
+            {/* Iron Man Glowing HUD Corner Brackets */}
+            <span className="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#00E5FF]/90 rounded-tl-md z-20" />
+            <span className="pointer-events-none absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[#00E5FF]/90 rounded-tr-md z-20" />
+            <span className="pointer-events-none absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-[#00E5FF]/90 rounded-bl-md z-20" />
+            <span className="pointer-events-none absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#00E5FF]/90 rounded-br-md z-20" />
+
+            {/* Top Bar (Transparent HUD) */}
+            <div className="px-4 py-2.5 bg-[#031229]/35 backdrop-blur-sm border-b border-[#00E5FF]/25 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={`w-2 h-2 rounded-full ${
@@ -524,8 +555,8 @@ export function NexvoraAiAssistant() {
               </div>
             </div>
 
-            {/* 3D HOLOGRAM PROJECTOR STAGE */}
-            <div className="relative h-[196px] shrink-0 overflow-hidden bg-[radial-gradient(ellipse_at_bottom,rgba(0,185,255,0.28)_0%,rgba(124,58,237,0.16)_38%,rgba(4,8,18,0.98)_76%)] border-b border-[#00D4FF]/25 flex items-center justify-center">
+            {/* 3D HOLOGRAM PROJECTOR STAGE (Transparent Iron Man Projection) */}
+            <div className="relative h-[196px] shrink-0 overflow-hidden bg-[radial-gradient(ellipse_at_bottom,rgba(0,220,255,0.28)_0%,rgba(124,58,237,0.14)_40%,rgba(2,12,28,0.12)_78%)] border-b border-[#00E5FF]/25 flex items-center justify-center">
               {/* Holographic Scanlines Overlay */}
               <div
                 className="absolute inset-0 pointer-events-none opacity-25"
@@ -645,10 +676,10 @@ export function NexvoraAiAssistant() {
                   }`}
                 >
                   <div
-                    className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line ${
+                    className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] ${
                       msg.role === "user"
-                        ? "bg-gradient-to-r from-[#1D4ED8] to-[#0099FF] text-white rounded-br-sm shadow-md"
-                        : "bg-white/8 border border-white/12 text-slate-100 rounded-bl-sm"
+                        ? "bg-gradient-to-r from-[#0077FF]/75 to-[#00D4FF]/65 backdrop-blur-md border border-[#67E8F9]/55 text-white rounded-br-sm shadow-[0_0_20px_rgba(0,180,255,0.3)]"
+                        : "bg-[#04142E]/55 backdrop-blur-md border border-[#00E5FF]/35 text-cyan-50 rounded-bl-sm shadow-[0_0_16px_rgba(0,160,255,0.18)]"
                     }`}
                   >
                     {msg.text}
@@ -709,15 +740,15 @@ export function NexvoraAiAssistant() {
               </div>
             )}
 
-            {/* Quick Prompt Chips */}
-            <div className="px-3.5 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto border-t border-white/10 shrink-0">
+            {/* Quick Prompt Chips (Transparent HUD) */}
+            <div className="px-3.5 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto border-t border-[#00E5FF]/20 bg-[#031024]/25 shrink-0">
               {(lang === "hi" ? QUICK_PROMPTS_HI : QUICK_PROMPTS_EN).map(
                 (prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     onClick={() => sendMessage(prompt)}
-                    className="shrink-0 px-2.5 py-1 rounded-full bg-white/6 hover:bg-[#00A3FF]/25 border border-white/12 text-[11px] text-sky-100/90 transition"
+                    className="shrink-0 px-2.5 py-1 rounded-full bg-[#041A3B]/55 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[11px] font-medium text-cyan-50 transition"
                   >
                     {prompt}
                   </button>
@@ -725,13 +756,13 @@ export function NexvoraAiAssistant() {
               )}
             </div>
 
-            {/* Input Form + Voice Mic */}
+            {/* Input Form + Voice Mic (Transparent HUD) */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 sendMessage(input);
               }}
-              className="p-3 bg-[#050811] border-t border-white/10 flex items-center gap-2 shrink-0"
+              className="p-3 bg-[#031026]/40 backdrop-blur-md border-t border-[#00E5FF]/25 flex items-center gap-2 shrink-0"
             >
               <button
                 type="button"
@@ -739,8 +770,8 @@ export function NexvoraAiAssistant() {
                 title={isListening ? "Stop Listening" : "Speak to NEXVORA AI"}
                 className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition border ${
                   isListening
-                    ? "bg-red-500/25 border-red-400 text-red-200 animate-pulse"
-                    : "bg-white/8 border-white/15 text-sky-300 hover:bg-[#00A3FF]/25 hover:border-[#00D4FF]/50"
+                    ? "bg-red-500/35 border-red-400 text-red-100 animate-pulse"
+                    : "bg-[#041A3B]/55 border-[#00E5FF]/35 text-cyan-200 hover:bg-[#00C8FF]/35 hover:border-[#00E5FF]"
                 }`}
               >
                 {isListening ? (
@@ -759,7 +790,7 @@ export function NexvoraAiAssistant() {
                     ? "Kaustubh या NEXVORA.WEB के बारे में पूछें..."
                     : "Ask about Kaustubh, projects, or NEXVORA..."
                 }
-                className="flex-1 bg-white/8 border border-white/15 rounded-full px-4 py-2.5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#00D4FF]"
+                className="flex-1 bg-[#041A3B]/50 border border-[#00E5FF]/35 rounded-full px-4 py-2.5 text-xs text-white placeholder:text-cyan-100/65 focus:outline-none focus:border-[#00E5FF] focus:bg-[#041A3B]/70"
               />
 
               <button
@@ -799,21 +830,21 @@ export function NexvoraAiAssistant() {
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.96 }}
         aria-label="Open NEXVORA AI Assistant"
-        className="group relative flex items-center gap-2 rounded-full p-1.5 pr-4 bg-[#070B14]/92 backdrop-blur-xl border border-[#00C8FF]/45 shadow-[0_12px_40px_-6px_rgba(0,145,255,0.6)] hover:border-[#00E5FF] transition"
+        className="group relative flex items-center gap-2 rounded-full p-1.5 pr-4 bg-[#031229]/35 backdrop-blur-md border border-[#00E5FF]/55 shadow-[0_0_36px_-4px_rgba(0,210,255,0.6),inset_0_0_18px_rgba(0,200,255,0.2)] hover:border-[#67E8F9] hover:bg-[#031229]/50 transition"
       >
-        <span className="absolute -inset-1 rounded-full bg-[#00A3FF]/20 blur-md opacity-75 group-hover:opacity-100 transition pointer-events-none" />
-        <div className="relative w-14 h-14 rounded-full bg-[#04070F] border border-[#00D4FF]/40 flex items-center justify-center overflow-hidden shrink-0">
+        <span className="absolute -inset-1.5 rounded-full bg-[#00D4FF]/20 blur-md opacity-75 group-hover:opacity-100 transition pointer-events-none" />
+        <div className="relative w-14 h-14 rounded-full bg-[#020B1C]/45 border border-[#00E5FF]/55 flex items-center justify-center overflow-hidden shrink-0 shadow-[0_0_20px_rgba(0,220,255,0.35)]">
           <NexvoraRobot3D state={open ? robotState : "idle"} size={64} />
         </div>
-        <div className="relative text-left hidden sm:block">
+        <div className="relative text-left hidden sm:block drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]">
           <div className="flex items-center gap-1">
-            <span className="text-xs font-bold tracking-wide text-white">
+            <span className="text-xs font-bold tracking-wider text-white">
               NEXVORA AI
             </span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#00E5FF] animate-pulse" />
           </div>
-          <span className="block text-[10px] font-mono text-sky-300/90">
-            {open && !minimized ? "Active" : "Ask me anything"}
+          <span className="block text-[10px] font-mono text-cyan-200">
+            {open && !minimized ? "Hologram Active" : "Click to Project"}
           </span>
         </div>
       </motion.button>

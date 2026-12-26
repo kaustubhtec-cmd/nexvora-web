@@ -39,9 +39,10 @@ export async function POST(req: NextRequest) {
     }
 
     const apiKey = process.env.ELEVENLABS_API_KEY;
-    const voiceId = process.env.ELEVENLABS_VOICE_ID;
+    // Default to ElevenLabs realistic female voice ("Bella" / "Rachel") if ELEVENLABS_VOICE_ID isn't set
+    const voiceId = process.env.ELEVENLABS_VOICE_ID || "EXAVITQu4vr4xnSDxMaL";
 
-    if (!apiKey || !voiceId) {
+    if (!apiKey) {
       return NextResponse.json(
         { error: "Voice service is not configured" },
         { status: 503, headers: CORS_HEADERS }
