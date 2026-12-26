@@ -174,6 +174,7 @@ export async function POST(req: NextRequest) {
         reply: llmReply || grounded.reply,
         mood: grounded.mood,
         actions: grounded.actions || [],
+        previews: grounded.previews || [],
         poweredBy: llmReply ? "llm" : "nexvora-knowledge",
       },
       { status: 200, headers: CORS_HEADERS }

@@ -23,11 +23,19 @@ interface ActionLink {
   external?: boolean;
 }
 
+interface ProjectPreview {
+  name: string;
+  category: string;
+  url: string;
+  image: string;
+}
+
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
   actions?: ActionLink[];
+  previews?: ProjectPreview[];
 }
 
 const WELCOME_EN =
@@ -382,6 +390,7 @@ export function NexvoraAiAssistant() {
           role: "assistant",
           text: replyText,
           actions: Array.isArray(data.actions) ? data.actions : [],
+          previews: Array.isArray(data.previews) ? data.previews : [],
         };
         setMessages((prev) => [...prev, botMsg]);
         setRobotState(data.mood === "happy" ? "happy" : "idle");
@@ -777,6 +786,40 @@ export function NexvoraAiAssistant() {
                   >
                     {msg.text}
                   </div>
+
+                  {msg.previews && msg.previews.length > 0 && (
+                    <div className="mt-2.5 flex gap-2.5 overflow-x-auto pb-1 max-w-full w-full">
+                      {msg.previews.map((site) => (
+                        <a
+                          key={site.name}
+                          href={site.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group shrink-0 w-[205px] rounded-2xl overflow-hidden bg-[#04142E]/75 border border-[#00E5FF]/40 hover:border-[#67E8F9] shadow-[0_0_20px_rgba(0,180,255,0.28)] transition"
+                        >
+                          <div className="relative h-[112px] w-full overflow-hidden bg-black/50">
+                            <img
+                              src={site.image}
+                              alt={site.name}
+                              loading="lazy"
+                              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                            />
+                            <span className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/65 border border-[#00E5FF]/50 text-[9px] font-mono text-cyan-200">
+                              LIVE ↗
+                            </span>
+                          </div>
+                          <div className="px-2.5 py-2">
+                            <div className="text-[11px] font-bold text-white truncate">
+                              {site.name}
+                            </div>
+                            <div className="text-[10px] font-mono text-cyan-200/80 truncate">
+                              {site.category}
+                            </div>
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  )}
 
                   {msg.actions && msg.actions.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5 max-w-[92%]">

@@ -6,10 +6,18 @@ export interface NexvoraActionLink {
 
 export type NexvoraLang = "en" | "hi";
 
+export interface NexvoraProjectPreview {
+  name: string;
+  category: string;
+  url: string;
+  image: string;
+}
+
 export interface NexvoraAiReply {
   reply: string;
   mood: "happy" | "idle";
   actions?: NexvoraActionLink[];
+  previews?: NexvoraProjectPreview[];
 }
 
 export interface NexvoraProjectInfo {
@@ -17,6 +25,7 @@ export interface NexvoraProjectInfo {
   name: string;
   category: string;
   url: string;
+  image: string;
   summaryEn: string;
   summaryHi: string;
   keywords: RegExp;
@@ -28,6 +37,7 @@ export const NEXVORA_PROJECTS: NexvoraProjectInfo[] = [
     name: "NEXVORA.WEB",
     category: "Digital Venture & Web Studio",
     url: "https://nexvora-web.vercel.app/",
+    image: "https://kaustubh-portfolio-kappa.vercel.app/assets/nexvora-home.png",
     summaryEn:
       "NEXVORA.WEB is Kaustubh's flagship creative web agency and demo marketplace. It showcases 3D interactive website previews, 6 core web services, pricing starting at ₹10,000, a secure admin dashboard, and an instant inquiry letter center.",
     summaryHi:
@@ -39,6 +49,7 @@ export const NEXVORA_PROJECTS: NexvoraProjectInfo[] = [
     name: "Crownzair Fashion",
     category: "Luxury Fashion House",
     url: "https://crownzair-fashion-c5pr.vercel.app/",
+    image: "https://kaustubh-portfolio-kappa.vercel.app/assets/crownzair-home.png",
     summaryEn:
       "Crownzair Fashion is a luxury clothing and fashion house demo website built by Kaustubh. It features bold editorial typography, high-contrast visual lookbooks, smooth animations, and a modern brand showroom experience.",
     summaryHi:
@@ -50,6 +61,7 @@ export const NEXVORA_PROJECTS: NexvoraProjectInfo[] = [
     name: "Aurepetalia Parfums",
     category: "Haute Parfumerie",
     url: "https://aurepetalia-parfums.vercel.app/",
+    image: "https://kaustubh-portfolio-kappa.vercel.app/assets/aurepetalia-home.png",
     summaryEn:
       "Aurepetalia Parfums is a luxury perfume and haute parfumerie demo website. It blends refined luxury aesthetics, atmospheric storytelling, and elegant product presentation crafted for high-end fragrance brands.",
     summaryHi:
@@ -61,6 +73,7 @@ export const NEXVORA_PROJECTS: NexvoraProjectInfo[] = [
     name: "Kesari Fashion",
     category: "Modern Fashion Label",
     url: "https://kesari-fashion.vercel.app/",
+    image: "https://kaustubh-portfolio-kappa.vercel.app/assets/kesari-home.png",
     summaryEn:
       "Kesari Fashion is a modern fashion label and apparel demo website designed for curated clothing collections, combining rich visual styling, smooth browsing, and a responsive boutique experience.",
     summaryHi:
@@ -72,6 +85,7 @@ export const NEXVORA_PROJECTS: NexvoraProjectInfo[] = [
     name: "NEXVORA Builders",
     category: "Architecture & Construction",
     url: "https://nexvorabuilders.vercel.app/",
+    image: "https://kaustubh-portfolio-kappa.vercel.app/assets/builders-home.png",
     summaryEn:
       "NEXVORA Builders is a modern real estate, architecture, and construction company demo website showcasing residential societies, offices, schools, and large-scale infrastructure projects with bold architectural imagery.",
     summaryHi:
@@ -83,6 +97,7 @@ export const NEXVORA_PROJECTS: NexvoraProjectInfo[] = [
     name: "Aetheris University",
     category: "Higher Education Portal",
     url: "https://aetherisuniversity.vercel.app/",
+    image: "https://kaustubh-portfolio-kappa.vercel.app/assets/aetheris-home.png",
     summaryEn:
       "Aetheris University is a contemporary college and higher education demo website featuring a modern campus showcase, academic programs, student life highlights, and a clean institutional interface.",
     summaryHi:
@@ -185,6 +200,14 @@ export function generateGroundedNexvoraReply(
       return {
         mood: "happy",
         reply: pick(proj.summaryEn, proj.summaryHi),
+        previews: [
+          {
+            name: proj.name,
+            category: proj.category,
+            url: proj.url,
+            image: proj.image,
+          },
+        ],
         actions: [
           {
             label: `Open ${proj.name} Live ↗`,
@@ -316,11 +339,19 @@ export function generateGroundedNexvoraReply(
         "Kaustubh has built 6 live websites you can explore right now:\n1. NEXVORA.WEB — Creative web studio & demo marketplace.\n2. Crownzair Fashion — Luxury fashion house showroom.\n3. Aurepetalia Parfums — Haute parfumerie luxury fragrance site.\n4. Kesari Fashion — Modern fashion label & boutique.\n5. NEXVORA Builders — Real estate, construction & architecture.\n6. Aetheris University — Modern college & campus portal.\nAsk me about any one of them for more details!",
         "कौस्तुभ ने 6 लाइव डेमो वेबसाइट्स बनाई हैं:\n1. नेक्सवोरा वेब — डिजिटल वेब स्टूडियो और डेमो मार्केटप्लेस।\n2. क्राउनज़ेयर फ़ैशन — लक्ज़री फ़ैशन शोरूम वेबसाइट।\n3. ऑरेपेटालिया परफ़्यूम्स — प्रीमियम परफ़्यूम ब्रांड वेबसाइट।\n4. केसरी फ़ैशन — आधुनिक फ़ैशन और बुटीक वेबसाइट।\n5. नेक्सवोरा बिल्डर्स — कंस्ट्रक्शन और रियल एस्टेट वेबसाइट।\n6. एथेरिस यूनिवर्सिटी — आधुनिक कॉलेज और यूनिवर्सिटी पोर्टल।\nआप इनमें से किसी भी वेबसाइट के बारे में विस्तार से पूछ सकते हैं!"
       ),
-      actions: NEXVORA_PROJECTS.map((p) => ({
-        label: `${p.name} ↗`,
-        href: p.url,
-        external: true,
+      previews: NEXVORA_PROJECTS.map((p) => ({
+        name: p.name,
+        category: p.category,
+        url: p.url,
+        image: p.image,
       })),
+      actions: [
+        {
+          label: "Request Similar Website",
+          href: contactHref,
+          external: siteContext !== "nexvora-web",
+        },
+      ],
     };
   }
 
