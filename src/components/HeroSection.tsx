@@ -44,6 +44,12 @@ export function HeroSection({ featuredProjects }: HeroSectionProps) {
             We design and build fast, modern websites for your business — simple
             to use and built to grow.
           </p>
+          <p
+            className="mt-3 text-2xl sm:text-3xl text-[#1E3A8A]/90 tracking-wide"
+            style={{ fontFamily: "var(--font-calligraphy), cursive" }}
+          >
+            &ldquo;NEXVORA.WEB Turning Ideas Into Reality&rdquo;
+          </p>
         </motion.div>
 
         {/* Sweeping Tilted 3D Ribbon of Real Website Cards Gliding Across the Hero */}
