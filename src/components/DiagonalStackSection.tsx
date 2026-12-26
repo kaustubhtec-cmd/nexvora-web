@@ -15,6 +15,7 @@ interface AdScene {
   badge: string;
   headline: string;
   subline: string;
+  quote?: string;
   image?: string;
   bg?: string;
 }
@@ -25,6 +26,7 @@ const NEXVORA_AD_SCENES: AdScene[] = [
     badge: "NEXVORA WEB · OFFICIAL AD",
     headline: "We Build Crazy Websites.",
     subline: "Custom UI/UX · Bold Animations · Built to Grow Your Business",
+    quote: "NEXVORA.WEB Turning Ideas Into Reality",
     bg: "radial-gradient(circle at 30% 30%, #2563EB 0%, #090A0F 75%)",
   },
   {
@@ -457,6 +459,18 @@ export function DiagonalStackSection(_props: DiagonalStackSectionProps) {
                   >
                     {current.subline}
                   </motion.p>
+
+                  {current.quote && (
+                    <motion.p
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.38, duration: 0.45 }}
+                      className="mt-5 text-3xl sm:text-5xl text-[#FACC15] tracking-wide drop-shadow-lg"
+                      style={{ fontFamily: "var(--font-calligraphy), cursive" }}
+                    >
+                      &ldquo;{current.quote}&rdquo;
+                    </motion.p>
+                  )}
                 </div>
               </motion.div>
             </AnimatePresence>
