@@ -125,6 +125,47 @@ export function ServicesSection() {
             );
           })}
         </div>
+
+        {/* NEXVORA.Web — Beyond Websites. Beyond Limits. / Our Difference Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-30px" }}
+          transition={{ duration: 0.45 }}
+          className="mt-14 rounded-3xl border border-slate-900/12 bg-[#FAFAFA] p-8 sm:p-10 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.12)]"
+        >
+          <div className="pb-6 border-b border-slate-900/10">
+            <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A0C10]">
+              NEXVORA.Web
+            </h3>
+            <p className="mt-1.5 font-display text-lg sm:text-xl font-bold uppercase tracking-[0.04em] text-[#0066FF]">
+              BEYOND WEBSITES. BEYOND LIMITS.
+            </p>
+            <p className="mt-2 text-sm sm:text-base text-slate-600 font-medium">
+              AI &bull; Technology &bull; Web Development &bull; Innovation
+            </p>
+          </div>
+
+          <div className="pt-6">
+            <h4 className="font-display text-base sm:text-lg font-bold text-[#0A0C10]">
+              Our difference
+            </h4>
+            <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-2.5 gap-x-6 text-sm sm:text-base text-slate-800">
+              {[
+                "AI-powered business solutions",
+                "Modern website experiences",
+                "Custom digital products",
+                "Creative technology",
+                "Business-focused innovation",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0A0C10] shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
