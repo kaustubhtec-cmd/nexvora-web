@@ -103,6 +103,8 @@ export function NexvoraAiAssistant() {
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -111,6 +113,17 @@ export function NexvoraAiAssistant() {
   }, [messages, loading, open]);
 
   const stopSpeaking = useCallback(() => {
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      } catch {}
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -160,17 +173,59 @@ export function NexvoraAiAssistant() {
   }, []);
 
   const speakText = useCallback(
-    (text: string, targetLang: "en" | "hi") => {
-      if (
-        !voiceEnabled ||
-        typeof window === "undefined" ||
-        !("speechSynthesis" in window)
-      ) {
+    async (text: string, targetLang: "en" | "hi") => {
+      if (!voiceEnabled || typeof window === "undefined") {
         return;
       }
+      const clean = text.replace(/[•↗*#`_]/g, " ").replace(/\s+/g, " ").trim();
+      if (!clean) return;
+
+      stopSpeaking();
+
+      // 1. Try ElevenLabs Neural Voice Pack (/api/nexvora-ai/voice)
+      try {
+        const res = await fetch("/api/nexvora-ai/voice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean.slice(0, 1800) }),
+        });
+        if (res.ok && res.headers.get("content-type")?.includes("audio")) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          audioUrlRef.current = url;
+
+          audio.onplay = () => {
+            setIsSpeaking(true);
+            setRobotState("speaking");
+          };
+          audio.onended = () => {
+            setIsSpeaking(false);
+            setRobotState("happy");
+            if (audioUrlRef.current === url) {
+              URL.revokeObjectURL(url);
+              audioUrlRef.current = null;
+            }
+            audioRef.current = null;
+            setTimeout(() => setRobotState("idle"), 1800);
+          };
+          audio.onerror = () => {
+            setIsSpeaking(false);
+            setRobotState("idle");
+          };
+
+          await audio.play();
+          return;
+        }
+      } catch {
+        // Gracefully fall back to browser speech synthesis below
+      }
+
+      // 2. Fallback: Browser SpeechSynthesis (English / Hindi)
+      if (!("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const clean = text.replace(/[•↗*#`_]/g, " ").replace(/\s+/g, " ").trim();
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = targetLang === "hi" ? "hi-IN" : "en-IN";
         utter.rate = 1.02;
@@ -202,7 +257,7 @@ export function NexvoraAiAssistant() {
         setIsSpeaking(false);
       }
     },
-    [voiceEnabled]
+    [stopSpeaking, voiceEnabled]
   );
 
   useEffect(() => {
