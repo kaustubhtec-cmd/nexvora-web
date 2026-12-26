@@ -394,15 +394,18 @@ export function NexvoraAiAssistant() {
     const stunts: ("flip" | "spin" | "dance")[] = ["flip", "spin", "dance"];
     const chosen = stuntType || stunts[stuntIndexRef.current % stunts.length];
     stuntIndexRef.current += 1;
+    if (chosen === "dance") {
+      setFaceMood("happy");
+    }
     playEffectSound(chosen);
     setActionTrigger({ type: chosen, id: Date.now() });
     const labels: Record<"flip" | "spin" | "dance", string> = {
       flip: "⚡ 360° Backflip!",
       spin: "🌀 Tornado Spin!",
-      dance: "🎵 Holo Dance Party!",
+      dance: "🎵 Happy Dance + Backflip!",
     };
     setSlapBubble(labels[chosen]);
-    setTimeout(() => setSlapBubble(null), chosen === "dance" ? 2300 : 1600);
+    setTimeout(() => setSlapBubble(null), chosen === "dance" ? 2400 : 1600);
   };
 
   const handleSlapRobot = (e: React.MouseEvent<HTMLDivElement>) => {

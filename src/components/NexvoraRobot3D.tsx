@@ -755,6 +755,12 @@ export function NexvoraRobot3D({
           bodyY = baseY + Math.abs(Math.sin(p * Math.PI * 6)) * 0.24;
           bodyRotZ = Math.sin(p * Math.PI * 6) * 0.16;
           bodyRotY = Math.sin(p * Math.PI * 3) * 0.35;
+          // Automatic 360° Backflip right in the middle of the dance!
+          if (p >= 0.42 && p <= 0.78) {
+            const fp = (p - 0.42) / 0.36;
+            bodyRotX = -fp * Math.PI * 2;
+            bodyY = baseY + Math.sin(fp * Math.PI) * 0.65;
+          }
         } else if (isPunching) {
           const p = actionProgress;
           if (p < 0.25) {
