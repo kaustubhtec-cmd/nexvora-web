@@ -106,6 +106,9 @@ export function NexvoraAiAssistant() {
   const [robotState, setRobotState] = useState<RobotState>("idle");
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [liveTalk, setLiveTalk] = useState(false);
+  const liveTalkRef = useRef(false);
+  const startListeningRef = useRef<() => void>(() => {});
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -138,6 +141,10 @@ export function NexvoraAiAssistant() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, loading, open]);
+
+  useEffect(() => {
+    liveTalkRef.current = liveTalk;
+  }, [liveTalk]);
 
   const stopSpeaking = useCallback(() => {
     if (audioRef.current) {
@@ -235,7 +242,11 @@ export function NexvoraAiAssistant() {
               audioUrlRef.current = null;
             }
             audioRef.current = null;
-            setTimeout(() => setRobotState("idle"), 1800);
+            if (liveTalkRef.current) {
+              setTimeout(() => startListeningRef.current(), 420);
+            } else {
+              setTimeout(() => setRobotState("idle"), 1800);
+            }
           };
           audio.onerror = () => {
             setIsSpeaking(false);
@@ -300,7 +311,11 @@ export function NexvoraAiAssistant() {
         utter.onend = () => {
           setIsSpeaking(false);
           setRobotState("happy");
-          setTimeout(() => setRobotState("idle"), 1800);
+          if (liveTalkRef.current) {
+            setTimeout(() => startListeningRef.current(), 420);
+          } else {
+            setTimeout(() => setRobotState("idle"), 1800);
+          }
         };
         utter.onerror = () => {
           setIsSpeaking(false);
@@ -464,6 +479,33 @@ export function NexvoraAiAssistant() {
     }
   };
 
+  startListeningRef.current = () => {
+    if (!isListening && liveTalkRef.current) {
+      toggleVoiceInput();
+    }
+  };
+
+  const handleToggleLiveTalk = () => {
+    if (liveTalk) {
+      setLiveTalk(false);
+      liveTalkRef.current = false;
+      if (isListening && recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {}
+        setIsListening(false);
+      }
+      stopSpeaking();
+    } else {
+      setVoiceEnabled(true);
+      setLiveTalk(true);
+      liveTalkRef.current = true;
+      if (!isListening) {
+        toggleVoiceInput();
+      }
+    }
+  };
+
   const getWelcomeForLang = (mode: LangMode) =>
     mode === "hi" ? WELCOME_HI : WELCOME_EN;
 
@@ -546,6 +588,19 @@ export function NexvoraAiAssistant() {
               <div className="flex items-center gap-1">
                 <button
                   type="button"
+                  onClick={handleToggleLiveTalk}
+                  title="Hands-free continuous voice conversation"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-mono font-semibold transition ${
+                    liveTalk
+                      ? "bg-[#00E5FF]/30 border-[#00E5FF] text-white shadow-[0_0_12px_rgba(0,229,255,0.6)] animate-pulse"
+                      : "bg-white/10 hover:bg-[#00A3FF]/30 border-white/15 text-sky-100"
+                  }`}
+                >
+                  <Mic className="w-3 h-3 text-[#00E5FF]" />
+                  {liveTalk ? "Live On" : "Talk"}
+                </button>
+                <button
+                  type="button"
                   onClick={handleToggleLanguage}
                   title="Switch English / Hindi"
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-[#00A3FF]/30 border border-white/15 text-[10px] font-mono font-semibold text-sky-100 transition"
@@ -579,6 +634,8 @@ export function NexvoraAiAssistant() {
                 <button
                   type="button"
                   onClick={() => {
+                    setLiveTalk(false);
+                    liveTalkRef.current = false;
                     stopSpeaking();
                     setOpen(false);
                     setMinimized(false);
