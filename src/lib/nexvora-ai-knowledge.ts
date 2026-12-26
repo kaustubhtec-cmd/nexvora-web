@@ -4,7 +4,7 @@ export interface NexvoraActionLink {
   external?: boolean;
 }
 
-export type NexvoraLang = "en" | "hi" | "hinglish";
+export type NexvoraLang = "en" | "hi";
 
 export interface NexvoraAiReply {
   reply: string;
@@ -93,7 +93,6 @@ STRICT RULES:
 3. Match the requested language strictly:
    - English: Clear, natural, friendly English.
    - Hindi: Pure, clear, easy-to-understand Hindi in Devanagari script.
-   - Hinglish: Natural Indian conversational Hinglish (clear mix of Hindi and English written in Roman script, e.g. "Kaustubh NEXVORA Web ke Founder aur CEO hain...").
 4. When a user wants to hire Kaustubh or start a website project, guide them to the Project Inquiry form (#contact on NEXVORA.WEB) or email ${NEXVORA_KNOWLEDGE.owner.email}.
 
 VERIFIED FACTS:
@@ -110,11 +109,6 @@ VERIFIED FACTS:
 
 function resolveLang(text: string, selectedLang: NexvoraLang): NexvoraLang {
   if (/[\u0900-\u097F]/.test(text)) return "hi";
-  const hinglishRe =
-    /\b(kya|kaun|kaise|kitna|batao|chahiye|banwana|paisa|rupaye|namaste|namaskar|aap|tum|kaam|sampark|hai|hain|mera|meri|apni|karo|bhai)\b/i;
-  if (hinglishRe.test(text)) {
-    return selectedLang === "hi" ? "hi" : "hinglish";
-  }
   return selectedLang;
 }
 
@@ -130,8 +124,8 @@ export function generateGroundedNexvoraReply(
       ? "#contact"
       : "https://nexvora-web.vercel.app/#contact";
 
-  const pick = (en: string, hi: string, hinglish: string) =>
-    lang === "hi" ? hi : lang === "hinglish" ? hinglish : en;
+  const pick = (en: string, hi: string, _unused?: string) =>
+    lang === "hi" ? hi : en;
 
   // 1. Greeting
   if (

@@ -29,8 +29,6 @@ async function queryExternalLlm(
   const langInstruction =
     lang === "hi"
       ? "[Respond in clear, natural Hindi (Devanagari)] "
-      : lang === "hinglish"
-      ? "[Respond in clear, natural Indian Hinglish (Hindi + English mix in Roman script)] "
       : "[Respond in clear, natural English] ";
 
   const geminiKey = process.env.GEMINI_API_KEY;
@@ -134,12 +132,7 @@ export async function POST(req: NextRequest) {
       .replace(/[<>]/g, "")
       .trim()
       .slice(0, 800);
-    const lang: NexvoraLang =
-      body.lang === "hi"
-        ? "hi"
-        : body.lang === "hinglish"
-        ? "hinglish"
-        : "en";
+    const lang: NexvoraLang = body.lang === "hi" ? "hi" : "en";
     const siteContext: "nexvora-web" | "portfolio" =
       body.site === "portfolio" ? "portfolio" : "nexvora-web";
     const history = Array.isArray(body.history)
