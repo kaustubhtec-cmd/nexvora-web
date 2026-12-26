@@ -20,6 +20,7 @@ import {
   type RobotActionTrigger,
   type RobotFaceMood,
   type RobotState,
+  type RobotTheme,
 } from "./NexvoraRobot3D";
 
 interface ActionLink {
@@ -128,12 +129,18 @@ export function NexvoraAiAssistant() {
   }, []);
   const [robotState, setRobotState] = useState<RobotState>("idle");
   const [faceMood, setFaceMood] = useState<RobotFaceMood>("normal");
+  const [robotTheme, setRobotTheme] = useState<RobotTheme>("silver");
   const [actionTrigger, setActionTrigger] = useState<RobotActionTrigger | null>(
     null
   );
   const [slapBubble, setSlapBubble] = useState<string | null>(null);
+  const [screenCracked, setScreenCracked] = useState(false);
+  const [screenShake, setScreenShake] = useState(false);
   const stuntIndexRef = useRef(0);
   const slapIndexRef = useRef(0);
+  const slapStreakRef = useRef(0);
+  const lastSlapMsRef = useRef(0);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [liveTalk, setLiveTalk] = useState(false);
@@ -244,80 +251,210 @@ export function NexvoraAiAssistant() {
     } catch {}
   }, []);
 
-  const playEffectSound = useCallback((kind: "slap" | "stunt") => {
-    if (typeof window === "undefined") return;
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      if (kind === "slap") {
-        // Playful cartoon Talking-Tom bonk/slap
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
-        osc.frequency.exponentialRampToValueAtTime(310, now + 0.28);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.35);
-      } else {
-        // Futuristic stunt whoosh
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(280, now);
-        osc.frequency.exponentialRampToValueAtTime(1120, now + 0.22);
-        osc.frequency.exponentialRampToValueAtTime(420, now + 0.45);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.5);
-      }
-      setTimeout(() => ctx.close().catch(() => {}), 600);
-    } catch {}
-  }, []);
+  const playEffectSound = useCallback(
+    (kind: "slap" | "flip" | "spin" | "dance" | "punch") => {
+      if (typeof window === "undefined") return;
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (kind === "slap") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.28);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+          setTimeout(() => ctx.close().catch(() => {}), 500);
+        } else if (kind === "flip") {
+          // Futuristic jet-boost whoosh + landing thud
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(1280, now + 0.36);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.85);
+          gain.gain.setValueAtTime(0.01, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.92);
+          setTimeout(() => ctx.close().catch(() => {}), 1100);
+        } else if (kind === "spin") {
+          // Sci-fi tornado vortex sweep
+          const osc = ctx.createOscillator();
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(980, now + 0.5);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 1.05);
+          lfo.frequency.setValueAtTime(18, now);
+          lfoGain.gain.setValueAtTime(65, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          lfo.start(now);
+          osc.start(now);
+          lfo.stop(now + 1.12);
+          osc.stop(now + 1.12);
+          setTimeout(() => ctx.close().catch(() => {}), 1300);
+        } else if (kind === "dance") {
+          // Upbeat 2.3-second synth-pop electronic dance beat!
+          const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 739.99, 880, 783.99, 523.25, 659.25, 783.99, 1046.5];
+          const bass = [130.81, 130.81, 146.83, 164.81, 130.81, 196.0];
+          notes.forEach((freq, i) => {
+            const t0 = now + i * 0.18;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(0.11, t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(t0);
+            o.stop(t0 + 0.17);
+          });
+          bass.forEach((freq, i) => {
+            const t0 = now + i * 0.36;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = "sine";
+            o.frequency.setValueAtTime(freq, t0);
+            o.frequency.exponentialRampToValueAtTime(freq * 0.65, t0 + 0.22);
+            g.gain.setValueAtTime(0.18, t0);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(t0);
+            o.stop(t0 + 0.26);
+          });
+          setTimeout(() => ctx.close().catch(() => {}), 2600);
+        } else if (kind === "punch") {
+          // Heavy sub-bass punch BOOM + holographic glass crack!
+          const boom = ctx.createOscillator();
+          const boomGain = ctx.createGain();
+          boom.type = "sine";
+          boom.frequency.setValueAtTime(160, now + 0.32);
+          boom.frequency.exponentialRampToValueAtTime(36, now + 0.68);
+          boomGain.gain.setValueAtTime(0.001, now);
+          boomGain.gain.setValueAtTime(0.35, now + 0.32);
+          boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+          boom.connect(boomGain);
+          boomGain.connect(ctx.destination);
+          boom.start(now + 0.31);
+          boom.stop(now + 0.74);
+
+          // Crisp high-frequency glass crack burst
+          const bufferSize = Math.floor(ctx.sampleRate * 0.24);
+          const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = noiseBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "highpass";
+          filter.frequency.setValueAtTime(2200, now + 0.33);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.24, now + 0.33);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now + 0.33);
+          setTimeout(() => ctx.close().catch(() => {}), 1000);
+        }
+      } catch {}
+    },
+    []
+  );
 
   const triggerStunt = (stuntType?: "flip" | "spin" | "dance") => {
     const stunts: ("flip" | "spin" | "dance")[] = ["flip", "spin", "dance"];
     const chosen = stuntType || stunts[stuntIndexRef.current % stunts.length];
     stuntIndexRef.current += 1;
-    playEffectSound("stunt");
+    playEffectSound(chosen);
     setActionTrigger({ type: chosen, id: Date.now() });
     const labels: Record<"flip" | "spin" | "dance", string> = {
       flip: "⚡ 360° Backflip!",
       spin: "🌀 Tornado Spin!",
-      dance: "💃 Holo Dance!",
+      dance: "🎵 Holo Dance Party!",
     };
     setSlapBubble(labels[chosen]);
-    setTimeout(() => setSlapBubble(null), 1600);
+    setTimeout(() => setSlapBubble(null), chosen === "dance" ? 2300 : 1600);
   };
 
   const handleSlapRobot = (e: React.MouseEvent<HTMLDivElement>) => {
+    const now = Date.now();
+    if (now - lastSlapMsRef.current < 4500) {
+      slapStreakRef.current += 1;
+    } else {
+      slapStreakRef.current = 1;
+    }
+    lastSlapMsRef.current = now;
+
+    // 3rd+ consecutive slap -> ANGRY ROBOT PUNCHES THE SCREEN!!
+    if (slapStreakRef.current >= 3) {
+      slapStreakRef.current = 0;
+      setFaceMood("angry");
+      playEffectSound("punch");
+      setActionTrigger({ type: "punch", id: now });
+      setTimeout(() => {
+        setScreenShake(true);
+        setScreenCracked(true);
+        setTimeout(() => setScreenShake(false), 550);
+        setTimeout(() => setScreenCracked(false), 2400);
+      }, 330);
+
+      const angryLine =
+        lang === "hi"
+          ? "बस करो! अब बहुत हो गया, नेक्सवोरा एआई से पंगा मत लो!"
+          : "That's enough! Don't mess with NEXVORA AI!";
+      setSlapBubble(`💢 ${angryLine}`);
+      setTimeout(() => setSlapBubble(null), 2600);
+      if (voiceEnabled && !isListening) {
+        void speakText(angryLine, lang);
+      }
+      return;
+    }
+
     const rect = e.currentTarget.getBoundingClientRect();
     const hitLeft = e.clientX - rect.left < rect.width / 2;
     playEffectSound("slap");
     setActionTrigger({
       type: hitLeft ? "slap-left" : "slap-right",
-      id: Date.now(),
+      id: now,
     });
     const reactionsEn = [
       "Ouch! Hey, watch the titanium!",
-      "Whoa! My hologram circuits!",
+      "Whoa! Do that again and I'll punch the screen!",
       "Hey! That tickled my sensors!",
-      "Easy there! I'm a friendly AI!",
     ];
     const reactionsHi = [
       "अरे! धीरे मारो, मेरे सर्किट हिल गए!",
-      "आउच! मेरा होलोग्राम हिल गया!",
-      "हे! गुदगुदी हो रही है!",
+      "आउच! फिर मारा तो स्क्रीन पर पंच मारूँगी!",
+      "हे! मेरा होलोग्राम हिल गया!",
     ];
     const pool = lang === "hi" ? reactionsHi : reactionsEn;
     const line = pool[slapIndexRef.current % pool.length];
@@ -383,19 +520,22 @@ export function NexvoraAiAssistant() {
         // Gracefully fall back to browser neural female voice below
       }
 
-      // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice (English / Hindi / Hinglish)
+      // 2. Fallback: Realistic Female Browser Neural Voice (Never drops in Hindi or English!)
       if (!("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
+        // 60ms delay prevents Chrome/Edge bug where speak() right after cancel() silently drops Hindi
+        await new Promise((r) => setTimeout(r, 60));
+
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = targetLang === "hi" ? "hi-IN" : "en-IN";
-        utter.rate = targetLang === "hi" ? 0.95 : 0.99;
-        utter.pitch = targetLang === "hi" ? 1.05 : 1.08;
+        utter.rate = targetLang === "hi" ? 0.96 : 0.99;
+        utter.pitch = targetLang === "hi" ? 1.06 : 1.08;
 
         const pickFemaleVoice = (voices: SpeechSynthesisVoice[]) => {
           const priorityPatterns =
             targetLang === "hi"
-              ? [/swara.*natural/i, /swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+              ? [/swara.*natural/i, /swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /heera/i, /neerja/i, /female/i]
               : [
                   /aria.*natural/i,
                   /jenny.*natural/i,
@@ -414,11 +554,14 @@ export function NexvoraAiAssistant() {
             const match = voices.find((v) => pat.test(v.name));
             if (match) return match;
           }
-          return voices.find((v) =>
-            targetLang === "hi"
-              ? v.lang.toLowerCase().startsWith("hi")
-              : v.lang.toLowerCase().startsWith("en")
-          );
+          if (targetLang === "hi") {
+            return (
+              voices.find((v) => v.lang.toLowerCase().startsWith("hi")) ||
+              voices.find((v) => v.lang.toLowerCase() === "en-in") ||
+              voices[0]
+            );
+          }
+          return voices.find((v) => v.lang.toLowerCase().startsWith("en")) || voices[0];
         };
 
         const voices = voicesRef.current.length
@@ -427,11 +570,15 @@ export function NexvoraAiAssistant() {
         const preferred = pickFemaleVoice(voices);
         if (preferred) utter.voice = preferred;
 
+        // Keep strong ref so Chrome GC never drops the utterance mid-sentence
+        utteranceRef.current = utter;
+
         utter.onstart = () => {
           setIsSpeaking(true);
           setRobotState("speaking");
         };
         utter.onend = () => {
+          utteranceRef.current = null;
           setIsSpeaking(false);
           setRobotState("happy");
           if (liveTalkRef.current) {
@@ -441,6 +588,7 @@ export function NexvoraAiAssistant() {
           }
         };
         utter.onerror = () => {
+          utteranceRef.current = null;
           setIsSpeaking(false);
           setRobotState("idle");
         };
@@ -793,11 +941,43 @@ export function NexvoraAiAssistant() {
         {open && !minimized && (
           <motion.div
             initial={{ opacity: 0, y: 24, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            animate={
+              screenShake
+                ? {
+                    opacity: 1,
+                    x: [0, -14, 14, -10, 10, -5, 5, 0],
+                    y: [0, -8, 8, -5, 5, 0],
+                    scale: 1,
+                  }
+                : { opacity: 1, x: 0, y: 0, scale: 1 }
+            }
             exit={{ opacity: 0, y: 20, scale: 0.94 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="relative mb-3 w-[calc(100vw-2rem)] sm:w-[395px] max-h-[80vh] flex flex-col rounded-3xl bg-[#041026]/32 backdrop-blur-md border border-[#00E5FF]/45 text-white shadow-[0_0_55px_-8px_rgba(0,200,255,0.45),inset_0_0_32px_rgba(0,180,255,0.14)] overflow-hidden"
+            transition={{ duration: screenShake ? 0.45 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="relative mb-3 w-[calc(100vw-2rem)] sm:w-[395px] max-h-[82vh] flex flex-col rounded-3xl bg-[#041026]/32 backdrop-blur-md border border-[#00E5FF]/45 text-white shadow-[0_0_55px_-8px_rgba(0,200,255,0.45),inset_0_0_32px_rgba(0,180,255,0.14)] overflow-hidden"
           >
+            {/* Holographic Screen Crack Overlay when Angry Robot Punches Screen! */}
+            <AnimatePresence>
+              {screenCracked && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-red-500/12"
+                >
+                  <svg
+                    viewBox="0 0 300 300"
+                    className="w-full h-full opacity-90 drop-shadow-[0_0_12px_rgba(0,229,255,0.95)]"
+                  >
+                    <g stroke="#E0F7FF" strokeWidth="2" fill="none" strokeLinecap="round">
+                      <circle cx="150" cy="120" r="14" stroke="#FF4D4F" strokeWidth="2.5" />
+                      <path d="M150 120 L85 45 L40 20 M150 120 L225 38 L275 18 M150 120 L268 128 L295 145 M150 120 L232 225 L268 278 M150 120 L135 235 L118 290 M150 120 L55 182 L12 215 M150 120 L35 105 L8 88" />
+                      <path d="M112 78 L155 62 L196 76 M195 124 L182 170 L142 184 L95 156 L92 112" strokeWidth="1.2" opacity="0.8" />
+                    </g>
+                  </svg>
+                </motion.div>
+              )}
+            </AnimatePresence>
             {/* Iron Man Glowing HUD Corner Brackets */}
             <span className="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#00E5FF]/90 rounded-tl-md z-20" />
             <span className="pointer-events-none absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[#00E5FF]/90 rounded-tr-md z-20" />
@@ -995,6 +1175,7 @@ export function NexvoraAiAssistant() {
                   size={180}
                   hologramMode
                   faceMood={faceMood}
+                  robotTheme={robotTheme}
                   actionTrigger={actionTrigger}
                 />
               </motion.div>
@@ -1018,58 +1199,95 @@ export function NexvoraAiAssistant() {
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-white shadow-[0_0_18px_4px_#00E5FF] pointer-events-none" />
             </div>
 
-            {/* Interactive Face Emoji Customizer & Stunt Controls Bar */}
-            <div className="px-3 py-1.5 bg-[#031026]/45 border-b border-[#00E5FF]/20 flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1">
-                {(
-                  [
-                    { id: "normal", icon: "🤖", label: "Normal" },
-                    { id: "happy", icon: "😊", label: "Happy" },
-                    { id: "angry", icon: "😠", label: "Angry" },
-                    { id: "sad", icon: "😢", label: "Sad" },
-                    { id: "cool", icon: "😎", label: "Cool" },
-                  ] as const
-                ).map((m) => (
+            {/* Interactive Face Emoji, Robot Skin Customizer & Stunt Controls */}
+            <div className="px-3 py-1.5 bg-[#031026]/45 border-b border-[#00E5FF]/20 space-y-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  {(
+                    [
+                      { id: "normal", icon: "🤖", label: "Normal" },
+                      { id: "happy", icon: "😊", label: "Happy" },
+                      { id: "angry", icon: "😠", label: "Angry" },
+                      { id: "sad", icon: "😢", label: "Sad" },
+                      { id: "cool", icon: "😎", label: "Cool" },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setFaceMood(m.id)}
+                      title={`Face: ${m.label}`}
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs transition border ${
+                        faceMood === m.id
+                          ? "bg-[#00E5FF]/30 border-[#00E5FF] scale-110 shadow-[0_0_10px_rgba(0,229,255,0.6)]"
+                          : "bg-white/6 border-white/10 hover:bg-white/15"
+                      }`}
+                    >
+                      {m.icon}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1">
                   <button
-                    key={m.id}
                     type="button"
-                    onClick={() => setFaceMood(m.id)}
-                    title={`Face: ${m.label}`}
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs transition border ${
-                      faceMood === m.id
-                        ? "bg-[#00E5FF]/30 border-[#00E5FF] scale-110 shadow-[0_0_10px_rgba(0,229,255,0.6)]"
-                        : "bg-white/6 border-white/10 hover:bg-white/15"
-                    }`}
+                    onClick={() => triggerStunt("flip")}
+                    title="360° Backflip Stunt"
+                    className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
                   >
-                    {m.icon}
+                    ⚡ Flip
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => triggerStunt("spin")}
+                    title="360° Tornado Spin"
+                    className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
+                  >
+                    🌀 Spin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => triggerStunt("dance")}
+                    title="Hologram Dance + Music"
+                    className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
+                  >
+                    💃 Dance
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => triggerStunt("flip")}
-                  title="360° Backflip Stunt"
-                  className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
-                >
-                  ⚡ Flip
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerStunt("spin")}
-                  title="360° Tornado Spin"
-                  className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
-                >
-                  🌀 Spin
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerStunt("dance")}
-                  title="Hologram Dance"
-                  className="px-2 py-1 rounded-full bg-[#041A3B]/65 hover:bg-[#00C8FF]/35 border border-[#00E5FF]/35 text-[10px] font-mono text-cyan-100 transition"
-                >
-                  💃 Dance
-                </button>
+
+              {/* Customize Robot Body & Glow Color */}
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-200/80">
+                  Robot Skin:
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      { id: "silver", bg: "#E8EEF8", ring: "#00E5FF", label: "Silver Cyber" },
+                      { id: "gold", bg: "#F5C542", ring: "#DC2626", label: "Iron Gold" },
+                      { id: "dark", bg: "#1E293B", ring: "#A855F7", label: "Stealth Purple" },
+                      { id: "pink", bg: "#F9A8D4", ring: "#EC4899", label: "Rose Cyber" },
+                      { id: "green", bg: "#6EE7B7", ring: "#10B981", label: "Emerald Matrix" },
+                    ] as const
+                  ).map((skin) => (
+                    <button
+                      key={skin.id}
+                      type="button"
+                      onClick={() => setRobotTheme(skin.id)}
+                      title={`Customize Robot: ${skin.label}`}
+                      style={{
+                        backgroundColor: skin.bg,
+                        boxShadow:
+                          robotTheme === skin.id
+                            ? `0 0 0 2px #041026, 0 0 0 3.5px ${skin.ring}`
+                            : undefined,
+                      }}
+                      className={`w-4 h-4 rounded-full transition-transform ${
+                        robotTheme === skin.id ? "scale-125" : "opacity-80 hover:opacity-100"
+                      }`}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
 

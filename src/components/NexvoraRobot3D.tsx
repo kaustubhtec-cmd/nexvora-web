@@ -12,9 +12,10 @@ export type RobotState =
   | "error";
 
 export type RobotFaceMood = "normal" | "happy" | "angry" | "sad" | "cool";
+export type RobotTheme = "silver" | "gold" | "dark" | "pink" | "green";
 
 export interface RobotActionTrigger {
-  type: "flip" | "spin" | "dance" | "slap-left" | "slap-right";
+  type: "flip" | "spin" | "dance" | "slap-left" | "slap-right" | "punch";
   id: number;
 }
 
@@ -23,21 +24,35 @@ interface NexvoraRobot3DProps {
   size?: number;
   hologramMode?: boolean;
   faceMood?: RobotFaceMood;
+  robotTheme?: RobotTheme;
   actionTrigger?: RobotActionTrigger | null;
   className?: string;
 }
+
+const THEME_PALETTES: Record<
+  RobotTheme,
+  { body: number; crest: number; glow: number; ring: number }
+> = {
+  silver: { body: 0xe8eef8, crest: 0x1d4ed8, glow: 0x00c8ff, ring: 0x00e5ff },
+  gold: { body: 0xf5c542, crest: 0xb91c1c, glow: 0x38bdf8, ring: 0xfacc15 },
+  dark: { body: 0x262f42, crest: 0x7c3aed, glow: 0xa855f7, ring: 0xc084fc },
+  pink: { body: 0xf9d5e5, crest: 0xdb2777, glow: 0xf472b6, ring: 0xf472b6 },
+  green: { body: 0xd1fae5, crest: 0x059669, glow: 0x10b981, ring: 0x34d399 },
+};
 
 export function NexvoraRobot3D({
   state,
   size = 88,
   hologramMode = false,
   faceMood = "normal",
+  robotTheme = "silver",
   actionTrigger = null,
   className = "",
 }: NexvoraRobot3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<RobotState>(state);
   const faceMoodRef = useRef<RobotFaceMood>(faceMood);
+  const themeRef = useRef<RobotTheme>(robotTheme);
   const activeActionRef = useRef<{
     type: RobotActionTrigger["type"];
     startTime: number;
@@ -54,10 +69,16 @@ export function NexvoraRobot3D({
   }, [faceMood]);
 
   useEffect(() => {
+    themeRef.current = robotTheme;
+  }, [robotTheme]);
+
+  useEffect(() => {
     if (!actionTrigger) return;
     const duration =
       actionTrigger.type === "dance"
-        ? 2.1
+        ? 2.4
+        : actionTrigger.type === "punch"
+        ? 1.55
         : actionTrigger.type === "slap-left" ||
           actionTrigger.type === "slap-right"
         ? 1.75
@@ -444,8 +465,16 @@ export function NexvoraRobot3D({
         clockTimeRef.current = t;
         const mode = stateRef.current;
         const mood = faceMoodRef.current;
+        const pal = THEME_PALETTES[themeRef.current] || THEME_PALETTES.silver;
 
-        // Check active stunt or slap animation
+        // Live theme material update
+        silverMetal.color.setHex(pal.body);
+        crestBlueMetal.color.setHex(pal.crest);
+        earGlowMat.color.setHex(pal.glow);
+        earGlowMat.emissive.setHex(pal.glow);
+        holoRingMat.color.setHex(pal.ring);
+
+        // Check active stunt, slap, or angry screen punch
         let actionProgress = -1;
         let actionType: RobotActionTrigger["type"] | null = null;
         if (activeActionRef.current) {
@@ -460,6 +489,7 @@ export function NexvoraRobot3D({
 
         const isSlapped =
           actionType === "slap-left" || actionType === "slap-right";
+        const isPunching = actionType === "punch";
 
         // Base floating + stunt body kinematics
         const baseY = hologramMode ? 0.38 : 0;
@@ -468,6 +498,7 @@ export function NexvoraRobot3D({
           Math.sin(t * (mode === "happy" || mood === "happy" ? 4.0 : 2.1)) *
             (mood === "sad" ? 0.04 : 0.085);
         let bodyX = 0;
+        let bodyZ = 0;
         let bodyRotX = 0;
         let bodyRotY = 0;
         let bodyRotZ = 0;
@@ -486,6 +517,26 @@ export function NexvoraRobot3D({
           bodyY = baseY + Math.abs(Math.sin(p * Math.PI * 6)) * 0.24;
           bodyRotZ = Math.sin(p * Math.PI * 6) * 0.16;
           bodyRotY = Math.sin(p * Math.PI * 3) * 0.35;
+        } else if (isPunching) {
+          const p = actionProgress;
+          if (p < 0.25) {
+            // Wind-up back
+            const k = p / 0.25;
+            bodyZ = -0.75 * k;
+            bodyRotY = -0.35 * k;
+          } else if (p < 0.45) {
+            // Rocket forward & PUNCH THE SCREEN!
+            const k = (p - 0.25) / 0.2;
+            bodyZ = -0.75 + 3.1 * k;
+            bodyRotY = -0.35 + 0.72 * k;
+            bodyY = baseY + 0.25 * k;
+          } else {
+            // Smooth recoil back to center
+            const k = (p - 0.45) / 0.55;
+            bodyZ = 2.35 * (1 - k);
+            bodyRotY = 0.37 * (1 - k);
+            bodyY = baseY + 0.25 * (1 - k);
+          }
         } else if (isSlapped) {
           const dir = actionType === "slap-left" ? 1 : -1;
           const decay = 1 - actionProgress;
@@ -494,7 +545,7 @@ export function NexvoraRobot3D({
           bodyRotY = dir * Math.sin(actionProgress * Math.PI * 3) * 0.7 * decay;
         }
 
-        robotGroup.position.set(bodyX, bodyY, 0);
+        robotGroup.position.set(bodyX, bodyY, bodyZ);
         robotGroup.rotation.set(bodyRotX, bodyRotY, bodyRotZ);
 
         // Dizzy stars when slapped
@@ -529,15 +580,22 @@ export function NexvoraRobot3D({
             const d = Math.sin(t * 14) * 0.65;
             leftArm.rotation.z = -0.75 + d;
             rightArm.rotation.z = 0.75 + d;
+          } else if (isPunching) {
+            leftArm.rotation.z = -0.6;
+            rightArm.rotation.z = 1.45;
+            rightArm.rotation.x = -1.2;
           } else if (isSlapped) {
             leftArm.rotation.z = -1.1 + Math.sin(t * 22) * 0.3;
             rightArm.rotation.z = 1.1 - Math.sin(t * 22) * 0.3;
+            rightArm.rotation.x = 0;
           } else if (mood === "angry") {
             leftArm.rotation.z = -0.58 + Math.sin(t * 16) * 0.08;
             rightArm.rotation.z = 0.58 - Math.sin(t * 16) * 0.08;
+            rightArm.rotation.x = 0;
           } else if (mood === "sad") {
             leftArm.rotation.z = -0.14;
             rightArm.rotation.z = 0.14;
+            rightArm.rotation.x = 0;
           } else {
             const speakWave =
               mode === "speaking"
@@ -547,6 +605,7 @@ export function NexvoraRobot3D({
                 : Math.sin(t * 1.8) * 0.06;
             leftArm.rotation.z = -0.34 - speakWave;
             rightArm.rotation.z = 0.34 + speakWave;
+            rightArm.rotation.x = 0;
           }
         }
 
@@ -608,10 +667,10 @@ export function NexvoraRobot3D({
           eyeMat.emissiveIntensity = 2.8;
           leftBrow.rotation.z = Math.PI / 2 + 0.35;
           rightBrow.rotation.z = Math.PI / 2 - 0.35;
-        } else if (mood === "angry") {
+        } else if (isPunching || mood === "angry") {
           eyeMat.color.setHex(0xff3b30);
           eyeMat.emissive.setHex(0xdc2626);
-          eyeMat.emissiveIntensity = 3.0;
+          eyeMat.emissiveIntensity = 3.2;
           leftBrow.rotation.z = Math.PI / 2 - 0.42;
           rightBrow.rotation.z = Math.PI / 2 + 0.42;
           leftBrow.position.y = 0.23;
