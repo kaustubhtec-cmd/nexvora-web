@@ -72,6 +72,8 @@ interface SpeechRecognitionLike {
 export function NexvoraAiAssistant() {
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [beamBurst, setBeamBurst] = useState(false);
+  const hasGreetedRef = useRef(false);
   const [lang, setLang] = useState<"en" | "hi">("en");
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [robotState, setRobotState] = useState<RobotState>("idle");
@@ -114,6 +116,47 @@ export function NexvoraAiAssistant() {
     }
     setIsSpeaking(false);
     setRobotState("idle");
+  }, []);
+
+  const playHologramChime = useCallback(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(340, now);
+      osc1.frequency.exponentialRampToValueAtTime(880, now + 0.32);
+
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(510, now);
+      osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.36);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.5);
+      osc2.stop(now + 0.5);
+      setTimeout(() => {
+        ctx.close().catch(() => {});
+      }, 600);
+    } catch {}
   }, []);
 
   const speakText = useCallback(
@@ -357,33 +400,25 @@ export function NexvoraAiAssistant() {
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="mb-3 w-[calc(100vw-2rem)] sm:w-[390px] max-h-[78vh] flex flex-col rounded-3xl bg-[#070B14]/95 backdrop-blur-2xl border border-[#00A3FF]/35 text-white shadow-[0_24px_80px_-10px_rgba(0,115,255,0.5)] overflow-hidden"
           >
-            {/* Header with live 3D Robot */}
-            <div className="px-4 py-3 bg-gradient-to-r from-[#0A1020] via-[#0D1E45] to-[#0B1633] border-b border-[#00A3FF]/25 flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="relative w-12 h-12 rounded-2xl bg-[#04070F] border border-[#00C8FF]/40 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(0,180,255,0.35)] overflow-hidden">
-                  <NexvoraRobot3D state={robotState} size={52} />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-display font-bold text-sm tracking-wide text-white">
-                      NEXVORA AI
-                    </span>
-                    <Sparkles className="w-3.5 h-3.5 text-[#00D4FF]" />
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-sky-300/90">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        robotState === "error"
-                          ? "bg-amber-400"
-                          : robotState === "listening" ||
-                            robotState === "speaking"
-                          ? "bg-[#00F0FF] animate-ping"
-                          : "bg-emerald-400"
-                      }`}
-                    />
-                    <span>{statusLabel[robotState]}</span>
-                  </div>
-                </div>
+            {/* Top Bar */}
+            <div className="px-4 py-2.5 bg-[#060B17]/95 border-b border-[#00C8FF]/20 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    robotState === "error"
+                      ? "bg-amber-400"
+                      : robotState === "listening" || robotState === "speaking"
+                      ? "bg-[#00F0FF] animate-ping"
+                      : "bg-emerald-400"
+                  }`}
+                />
+                <span className="font-display font-bold text-xs sm:text-sm tracking-wider text-white">
+                  NEXVORA AI
+                </span>
+                <Sparkles className="w-3.5 h-3.5 text-[#00D4FF]" />
+                <span className="text-[10px] font-mono text-sky-300/80 hidden sm:inline">
+                  · {statusLabel[robotState]}
+                </span>
               </div>
 
               <div className="flex items-center gap-1">
@@ -391,7 +426,7 @@ export function NexvoraAiAssistant() {
                   type="button"
                   onClick={handleToggleLanguage}
                   title="Switch English / Hindi"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-[#00A3FF]/30 border border-white/15 text-[10px] font-mono font-semibold text-sky-100 transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-[#00A3FF]/30 border border-white/15 text-[10px] font-mono font-semibold text-sky-100 transition"
                 >
                   <Globe className="w-3 h-3 text-[#00D4FF]" />
                   {lang === "en" ? "EN" : "हिंदी"}
@@ -432,6 +467,114 @@ export function NexvoraAiAssistant() {
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
+            </div>
+
+            {/* 3D HOLOGRAM PROJECTOR STAGE */}
+            <div className="relative h-[196px] shrink-0 overflow-hidden bg-[radial-gradient(ellipse_at_bottom,rgba(0,185,255,0.28)_0%,rgba(124,58,237,0.16)_38%,rgba(4,8,18,0.98)_76%)] border-b border-[#00D4FF]/25 flex items-center justify-center">
+              {/* Holographic Scanlines Overlay */}
+              <div
+                className="absolute inset-0 pointer-events-none opacity-25"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(0deg, rgba(0,229,255,0.22) 0px, rgba(0,229,255,0.22) 1px, transparent 1px, transparent 4px)",
+                }}
+              />
+
+              {/* Upward Volumetric Projector Light Cone */}
+              <div
+                className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[280px] h-[190px] pointer-events-none"
+                style={{
+                  clipPath: "polygon(32% 100%, 68% 100%, 100% 0%, 0% 0%)",
+                  background:
+                    "linear-gradient(0deg, rgba(0,235,255,0.52) 0%, rgba(139,92,246,0.24) 48%, rgba(0,180,255,0.02) 100%)",
+                  filter: "blur(6px)",
+                }}
+              />
+
+              {/* Initial Projector Beam Burst Flash */}
+              <AnimatePresence>
+                {beamBurst && (
+                  <motion.div
+                    initial={{ opacity: 0.95, scaleY: 0.1 }}
+                    animate={{ opacity: 0, scaleY: 1.45 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+                    className="absolute inset-0 origin-bottom pointer-events-none"
+                    style={{
+                      background:
+                        "radial-gradient(ellipse at 50% 100%, rgba(255,255,255,0.95) 0%, rgba(0,240,255,0.75) 28%, rgba(139,92,246,0.45) 58%, transparent 82%)",
+                    }}
+                  />
+                )}
+              </AnimatePresence>
+
+              {/* Background Live Holographic Audio Waveform Bars */}
+              <div className="absolute inset-x-4 bottom-7 flex items-end justify-between gap-1 h-16 opacity-55 pointer-events-none">
+                {Array.from({ length: 28 }).map((_, idx) => {
+                  const baseH = 12 + ((idx * 17) % 34);
+                  const active = isSpeaking || isListening;
+                  return (
+                    <motion.span
+                      key={idx}
+                      className="w-[3px] rounded-full bg-gradient-to-t from-[#7C3AED] via-[#00B4FF] to-[#67E8F9]"
+                      animate={
+                        active
+                          ? {
+                              height: [
+                                `${Math.max(8, baseH * 0.45)}px`,
+                                `${Math.min(58, baseH * 1.45)}px`,
+                                `${Math.max(10, baseH * 0.6)}px`,
+                              ],
+                            }
+                          : { height: `${Math.max(6, baseH * 0.38)}px` }
+                      }
+                      transition={{
+                        duration: 0.45 + (idx % 5) * 0.1,
+                        repeat: active ? Infinity : 0,
+                        ease: "easeInOut",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+
+              {/* Left Floating Neon Purple Chat Bubble [...] */}
+              <motion.div
+                animate={{ y: [-4, 4, -4] }}
+                transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute left-5 top-7 px-3 py-1.5 rounded-xl border border-fuchsia-400/75 bg-fuchsia-500/15 shadow-[0_0_20px_rgba(217,70,239,0.5)] backdrop-blur-sm pointer-events-none"
+              >
+                <div className="flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-300 shadow-[0_0_8px_#f0abfc]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-300 shadow-[0_0_8px_#f0abfc]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-300 shadow-[0_0_8px_#f0abfc]" />
+                </div>
+              </motion.div>
+
+              {/* Right Floating Neon Cyan Code Bubble </> */}
+              <motion.div
+                animate={{ y: [4, -4, 4] }}
+                transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute right-5 top-7 px-2.5 py-1 rounded-xl border border-cyan-300/80 bg-cyan-400/15 shadow-[0_0_20px_rgba(34,211,238,0.55)] backdrop-blur-sm pointer-events-none"
+              >
+                <span className="font-mono text-xs font-bold text-cyan-200 tracking-wider">
+                  &lt;/&gt;
+                </span>
+              </motion.div>
+
+              {/* Full 3D Hologram Robot (Head + Torso + Arms + Rings) */}
+              <motion.div
+                initial={{ opacity: 0, y: 36, scale: 0.65 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="relative z-10 -mt-1"
+              >
+                <NexvoraRobot3D state={robotState} size={186} hologramMode />
+              </motion.div>
+
+              {/* Glowing Projector Base Emitter Disc */}
+              <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-3 rounded-full bg-cyan-300/70 blur-md pointer-events-none" />
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-white shadow-[0_0_18px_4px_#00E5FF] pointer-events-none" />
             </div>
 
             {/* Messages */}
@@ -581,12 +724,20 @@ export function NexvoraAiAssistant() {
       <motion.button
         type="button"
         onClick={() => {
-          if (!open) {
+          if (!open || minimized) {
+            playHologramChime();
+            setBeamBurst(true);
+            setTimeout(() => setBeamBurst(false), 760);
             setOpen(true);
             setMinimized(false);
-          } else if (minimized) {
-            setMinimized(false);
+            if (!hasGreetedRef.current && voiceEnabled) {
+              hasGreetedRef.current = true;
+              setTimeout(() => {
+                speakText(lang === "hi" ? WELCOME_HI : WELCOME_EN, lang);
+              }, 340);
+            }
           } else {
+            stopSpeaking();
             setMinimized(true);
           }
         }}
