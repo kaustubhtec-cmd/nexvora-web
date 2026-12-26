@@ -1201,6 +1201,8 @@ export function NexvoraAiAssistant() {
                       { id: "angry", icon: "😠", label: "Angry" },
                       { id: "sad", icon: "😢", label: "Sad" },
                       { id: "cool", icon: "😎", label: "Cool" },
+                      { id: "wink", icon: "😜", label: "Wink" },
+                      { id: "laugh", icon: "😂", label: "Laugh" },
                     ] as const
                   ).map((m) => (
                     <button
