@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { replyToInquiry } from "@/lib/db";
+import { addAdminReplyToInquiry } from "@/lib/inquiry-store";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(
   req: NextRequest,
@@ -26,7 +28,7 @@ export async function POST(
       );
     }
 
-    const updated = replyToInquiry(id, message);
+    const updated = await addAdminReplyToInquiry(id, message);
     if (!updated) {
       return NextResponse.json({ error: "Inquiry not found" }, { status: 404 });
     }

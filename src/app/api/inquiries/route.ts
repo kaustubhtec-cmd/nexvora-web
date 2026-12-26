@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { createInquiry, listInquiries } from "@/lib/db";
+import {
+  addInquiry,
+  isCloudInquiryStoreConfigured,
+  listAllInquiries,
+} from "@/lib/inquiry-store";
+
+export const dynamic = "force-dynamic";
 
 // Anti-spam rate limiter: max 5 inquiries per IP per 15 minutes
 const inquiryRateMap = new Map<string, { count: number; resetAt: number }>();
@@ -19,7 +25,11 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json({ inquiries: listInquiries() });
+  const inquiries = await listAllInquiries();
+  return NextResponse.json(
+    { inquiries, cloudSync: isCloudInquiryStoreConfigured() },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -65,7 +75,7 @@ export async function POST(req: NextRequest) {
       inquiryRateMap.set(ip, entry);
     }
 
-    const inquiry = createInquiry({
+    const inquiry = await addInquiry({
       name,
       email,
       whatsapp: whatsapp || "Email only",

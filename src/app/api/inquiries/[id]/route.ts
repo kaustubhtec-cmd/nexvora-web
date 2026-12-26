@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { deleteInquiry, updateInquiryStatus } from "@/lib/db";
+import { deleteInquiryById, updateInquiryStatusById } from "@/lib/inquiry-store";
 import type { Inquiry } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
 
 const VALID_STATUSES: Inquiry["status"][] = [
   "new",
@@ -24,7 +26,7 @@ export async function PATCH(
   if (!VALID_STATUSES.includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
-  const ok = updateInquiryStatus(id, status);
+  const ok = await updateInquiryStatusById(id, status);
   if (!ok) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -40,7 +42,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  const ok = deleteInquiry(id);
+  const ok = await deleteInquiryById(id);
   if (!ok) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

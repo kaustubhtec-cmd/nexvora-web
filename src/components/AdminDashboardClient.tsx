@@ -23,6 +23,8 @@ import {
   MessageCircle,
   Edit3,
   X,
+  RefreshCw,
+  Cloud,
 } from "lucide-react";
 import {
   DEMO_CATEGORIES,
@@ -65,8 +67,10 @@ export function AdminDashboardClient({
   const [projects, setProjects] = useState<Project[]>([]);
   const [pricing, setPricing] = useState<PricingPackage[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [cloudSync, setCloudSync] = useState<boolean | null>(null);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loadingData, setLoadingData] = useState(false);
+  const [refreshingInquiries, setRefreshingInquiries] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   // Project modal state
@@ -78,14 +82,36 @@ export function AdminDashboardClient({
     setTimeout(() => setToast(null), 3200);
   };
 
+  const fetchInquiriesOnly = useCallback(async (silent = false) => {
+    if (!silent) setRefreshingInquiries(true);
+    try {
+      const inqRes = await fetch("/api/inquiries", { cache: "no-store" });
+      if (inqRes.status === 401) {
+        setAuthenticated(false);
+        return;
+      }
+      if (inqRes.ok) {
+        const inqData = await inqRes.json();
+        setInquiries(inqData.inquiries || []);
+        if (typeof inqData.cloudSync === "boolean") {
+          setCloudSync(inqData.cloudSync);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to refresh inquiries:", err);
+    } finally {
+      if (!silent) setRefreshingInquiries(false);
+    }
+  }, []);
+
   const fetchAll = useCallback(async () => {
     setLoadingData(true);
     try {
       const [pRes, prRes, inqRes, setRes] = await Promise.all([
-        fetch("/api/admin/projects"),
-        fetch("/api/admin/pricing"),
-        fetch("/api/inquiries"),
-        fetch("/api/admin/settings"),
+        fetch("/api/admin/projects", { cache: "no-store" }),
+        fetch("/api/admin/pricing", { cache: "no-store" }),
+        fetch("/api/inquiries", { cache: "no-store" }),
+        fetch("/api/admin/settings", { cache: "no-store" }),
       ]);
       if (pRes.status === 401) {
         setAuthenticated(false);
@@ -100,6 +126,9 @@ export function AdminDashboardClient({
       setProjects(pData.projects || []);
       setPricing(prData.pricing || []);
       setInquiries(inqData.inquiries || []);
+      if (typeof inqData.cloudSync === "boolean") {
+        setCloudSync(inqData.cloudSync);
+      }
       setSettings(setData.settings || null);
     } catch (err) {
       console.error("Failed to fetch admin data:", err);
@@ -111,8 +140,12 @@ export function AdminDashboardClient({
   useEffect(() => {
     if (authenticated) {
       fetchAll();
+      const timer = setInterval(() => {
+        fetchInquiriesOnly(true);
+      }, 15000);
+      return () => clearInterval(timer);
     }
-  }, [authenticated, fetchAll]);
+  }, [authenticated, fetchAll, fetchInquiriesOnly]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -488,14 +521,52 @@ export function AdminDashboardClient({
         {/* TAB 3: INQUIRIES */}
         {activeTab === "inquiries" && (
           <section className="space-y-5">
-            <div>
-              <h2 className="font-display text-2xl font-bold">
-                Customer Project Inquiries
-              </h2>
-              <p className="text-sm text-slate-500">
-                Track leads submitted from the “Start Your Project” form and reply directly via WhatsApp.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display text-2xl font-bold">
+                  Customer Project Inquiries
+                </h2>
+                <p className="text-sm text-slate-500">
+                  All inquiries submitted from your website appear here automatically (auto-refreshes every 15s). Reply via Email &amp; live site notification.
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5">
+                {cloudSync !== null && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border ${
+                      cloudSync
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                        : "bg-amber-50 border-amber-200 text-amber-800"
+                    }`}
+                  >
+                    <Cloud className="w-3.5 h-3.5" />
+                    {cloudSync ? "Cloud Sync Active" : "Local Instance Storage"}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => fetchInquiriesOnly(false)}
+                  disabled={refreshingInquiries}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-[#0066FF] hover:text-[#0066FF] transition disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${
+                      refreshingInquiries ? "animate-spin" : ""
+                    }`}
+                  />
+                  Refresh
+                </button>
+              </div>
             </div>
+
+            {cloudSync === false && (
+              <div className="rounded-2xl bg-amber-50/80 border border-amber-200 px-4 py-3 text-xs text-amber-900">
+                <strong>Tip for permanent cloud history on Vercel:</strong> In your{" "}
+                <strong>Vercel Dashboard → Storage → Connect Upstash Redis</strong> to{" "}
+                <code>nexvora-web</code>. Every inquiry is also forwarded directly to{" "}
+                <strong>{settings?.email || "kaustubh.dev05@gmail.com"}</strong>.
+              </div>
+            )}
 
             {inquiries.length === 0 ? (
               <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center text-slate-500">

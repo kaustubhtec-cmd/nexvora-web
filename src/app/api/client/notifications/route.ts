@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { listClientNotificationsByEmail } from "@/lib/db";
+import { getClientNotifications } from "@/lib/inquiry-store";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ notifications: [] });
   }
 
-  const notifications = listClientNotificationsByEmail(email);
-  return NextResponse.json({ notifications });
+  const notifications = await getClientNotifications(email);
+  return NextResponse.json(
+    { notifications },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
