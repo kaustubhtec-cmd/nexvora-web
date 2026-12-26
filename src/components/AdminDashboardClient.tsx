@@ -25,6 +25,8 @@ import {
   X,
   RefreshCw,
   Cloud,
+  Mail,
+  Copy,
 } from "lucide-react";
 import {
   DEMO_CATEGORIES,
@@ -33,6 +35,12 @@ import {
   type Project,
   type SiteSettings,
 } from "@/lib/types";
+import {
+  buildFormalLetterText,
+  buildGmailComposeUrl,
+  copyImageBlobToClipboard,
+  generateInquiryLetterPng,
+} from "@/lib/inquiry-letter-image";
 import { NexvoraLogo } from "./NexvoraLogo";
 
 interface AdminDashboardClientProps {
@@ -578,6 +586,7 @@ export function AdminDashboardClient({
                   <InquiryAdminCard
                     key={inq.id}
                     inq={inq}
+                    ownerEmail={settings?.email || "kaustubh.dev05@gmail.com"}
                     onUpdated={(msg) => {
                       fetchAll();
                       notify(msg);
@@ -624,13 +633,75 @@ export function AdminDashboardClient({
 
 function InquiryAdminCard({
   inq,
+  ownerEmail,
   onUpdated,
 }: {
   inq: Inquiry;
+  ownerEmail: string;
   onUpdated: (msg: string) => void;
 }) {
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
+  const [copyingLetter, setCopyingLetter] = useState(false);
+
+  const buildLetterPayload = () => ({
+    name: inq.name,
+    email: inq.email,
+    businessName: inq.business_name,
+    websiteType: inq.website_type,
+    budgetRange: inq.budget_range,
+    requirements: inq.requirements,
+    toEmail: ownerEmail,
+    createdAt: inq.created_at,
+    mode: "admin_to_client" as const,
+    adminReply: replyText.trim() || inq.admin_reply || undefined,
+  });
+
+  const handleCopyLetterOnly = async () => {
+    setCopyingLetter(true);
+    try {
+      const { blob } = await generateInquiryLetterPng(buildLetterPayload());
+      const ok = await copyImageBlobToClipboard(blob);
+      onUpdated(
+        ok
+          ? "Letter Image copied! Press Ctrl+V in your email to paste it."
+          : "Formal letter text copied to clipboard!"
+      );
+      if (!ok) {
+        await navigator.clipboard.writeText(
+          buildFormalLetterText(buildLetterPayload())
+        );
+      }
+    } catch {
+      alert("Could not generate letter image.");
+    } finally {
+      setCopyingLetter(false);
+    }
+  };
+
+  const handleOpenCustomerMail = async () => {
+    setCopyingLetter(true);
+    try {
+      const payload = buildLetterPayload();
+      const { blob } = await generateInquiryLetterPng(payload);
+      await copyImageBlobToClipboard(blob);
+      const subject = `Re: Your ${inq.website_type} Inquiry — NEXVORA Web`;
+      const body = buildFormalLetterText(payload);
+      const gmailUrl = buildGmailComposeUrl({
+        to: inq.email,
+        subject,
+        body,
+      });
+      window.open(gmailUrl, "_blank", "noopener,noreferrer");
+      onUpdated(
+        `Opened Gmail to ${inq.email} & copied Letter Image (press Ctrl+V to paste)`
+      );
+    } catch {
+      window.location.href = `mailto:${inq.email}`;
+    } finally {
+      setCopyingLetter(false);
+    }
+  };
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -696,14 +767,34 @@ function InquiryAdminCard({
             <option value="closed">Closed</option>
           </select>
 
+          <button
+            type="button"
+            onClick={handleOpenCustomerMail}
+            disabled={copyingLetter}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0066FF] text-white text-xs font-semibold hover:bg-[#0A0C10] transition disabled:opacity-60"
+          >
+            <Mail className="w-3.5 h-3.5" />
+            Mail Client &amp; Copy Letter
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyLetterOnly}
+            disabled={copyingLetter}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[#0A0C10] text-xs font-semibold hover:border-[#0066FF] transition disabled:opacity-60"
+          >
+            <Copy className="w-3.5 h-3.5 text-[#0066FF]" />
+            Copy Letter Image
+          </button>
+
           <a
             href={`mailto:${inq.email}?subject=${encodeURIComponent(
               `Re: Your ${inq.website_type} Inquiry — NEXVORA Web`
             )}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-[#0A0C10] text-xs font-semibold hover:border-[#0066FF]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[#0A0C10] text-xs font-semibold hover:border-[#0066FF]"
           >
             <MessageCircle className="w-3.5 h-3.5 text-[#0066FF]" />
-            Open Mail App
+            Mail App
           </a>
 
           <button
