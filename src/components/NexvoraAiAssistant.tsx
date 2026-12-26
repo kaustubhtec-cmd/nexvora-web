@@ -141,10 +141,12 @@ export function NexvoraAiAssistant() {
   const liveTalkRef = useRef(false);
   const holdModeRef = useRef(false);
   const holdingRef = useRef(false);
+  const holdStartMsRef = useRef(0);
   const capturedTranscriptRef = useRef("");
   const alreadySentRef = useRef(false);
   const startListeningRef = useRef<() => void>(() => {});
   const sendMessageRef = useRef<(t: string) => void>(() => {});
+  const [micStatus, setMicStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -548,6 +550,7 @@ export function NexvoraAiAssistant() {
     };
     const Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Rec) {
+      setMicStatus("Use Chrome or Edge for Microphone");
       setMessages((prev) => [
         ...prev,
         {
@@ -555,22 +558,24 @@ export function NexvoraAiAssistant() {
           role: "assistant",
           text:
             lang === "hi"
-              ? "आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता। कृपया Chrome या Edge का उपयोग करें या नीचे टाइप करें।"
-              : "Voice recognition works best in Chrome or Edge. Please try in Chrome/Edge or type your question below.",
+              ? "माइक्रोफ़ोन के लिए कृपया Google Chrome या Microsoft Edge का उपयोग करें।"
+              : "Microphone voice input requires Google Chrome or Microsoft Edge (HTTPS). Please open in Chrome/Edge or type below.",
         },
       ]);
       return;
     }
 
     stopSpeaking();
+    setMicStatus(null);
     holdModeRef.current = isHoldToTalk;
     holdingRef.current = isHoldToTalk;
+    holdStartMsRef.current = Date.now();
     capturedTranscriptRef.current = "";
     alreadySentRef.current = false;
 
     const recognition = new Rec();
-    recognition.lang = lang === "hi" ? "hi-IN" : "en-IN";
-    recognition.continuous = isHoldToTalk;
+    recognition.lang = lang === "hi" ? "hi-IN" : "en-US";
+    recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
@@ -590,12 +595,14 @@ export function NexvoraAiAssistant() {
         if (resItem?.isFinal) isFinalResult = true;
       }
       const trimmed = full.trim();
-      capturedTranscriptRef.current = trimmed;
-      setLiveTranscript(trimmed);
-      setInput(trimmed);
+      if (trimmed) {
+        capturedTranscriptRef.current = trimmed;
+        setLiveTranscript(trimmed);
+        setInput(trimmed);
+      }
 
-      // In Hold-to-Talk mode, wait until the user releases the mic button!
-      if (!holdModeRef.current && isFinalResult && trimmed && !alreadySentRef.current) {
+      // If user is NOT holding the button down anymore and speech finalized, send immediately!
+      if (!holdingRef.current && isFinalResult && trimmed && !alreadySentRef.current) {
         alreadySentRef.current = true;
         setIsListening(false);
         setLiveTranscript("");
@@ -607,13 +614,15 @@ export function NexvoraAiAssistant() {
     };
 
     recognition.onerror = (ev) => {
+      const code = ev?.error || "";
       setIsListening(false);
       setLiveTranscript("");
       holdingRef.current = false;
-      const code = ev?.error || "";
+
       if (code === "not-allowed" || code === "service-not-allowed") {
         setLiveTalk(false);
         liveTalkRef.current = false;
+        setMicStatus("Allow Microphone in browser bar");
         setMessages((prev) => [
           ...prev,
           {
@@ -621,16 +630,22 @@ export function NexvoraAiAssistant() {
             role: "assistant",
             text:
               lang === "hi"
-                ? "माइक्रोफ़ोन की अनुमति बंद है। कृपया ब्राउज़र के एड्रेस बार में माइक (Microphone) Allow करें और दोबारा बोलें।"
-                : "Microphone permission is blocked. Please click the lock/mic icon in your browser address bar, allow Microphone access, and hold the mic button to speak.",
+                ? "माइक्रोफ़ोन की अनुमति बंद है। कृपया ब्राउज़र के एड्रेस बार में लॉक/माइक आइकन पर क्लिक करके Microphone को Allow करें।"
+                : "Microphone permission is blocked. Click the lock/mic icon in your browser's address bar, set Microphone to Allow, and try holding the mic button again.",
           },
         ]);
         setRobotState("error");
+      } else if (code === "audio-capture") {
+        setMicStatus("No microphone detected");
+        setRobotState("error");
+      } else if (code === "network") {
+        setMicStatus("Speech service needs internet");
+        setRobotState("error");
       } else if (code === "no-speech") {
+        setMicStatus(lang === "hi" ? "आवाज़ नहीं सुनाई दी — दोबारा बोलें" : "Didn't hear you — hold & speak clearly");
         setRobotState("idle");
       } else if (code !== "aborted") {
-        setRobotState("error");
-        setTimeout(() => setRobotState("idle"), 1800);
+        setRobotState("idle");
       }
     };
 
@@ -641,8 +656,10 @@ export function NexvoraAiAssistant() {
       if (text && !alreadySentRef.current) {
         alreadySentRef.current = true;
         capturedTranscriptRef.current = "";
+        holdingRef.current = false;
         sendMessageRef.current(text);
       } else {
+        holdingRef.current = false;
         setRobotState("idle");
       }
     };
@@ -656,19 +673,26 @@ export function NexvoraAiAssistant() {
     } catch {
       setIsListening(false);
       holdingRef.current = false;
+      setMicStatus("Tap again to start mic");
       setRobotState("idle");
     }
   };
 
-  const stopHoldRecordingAndSend = () => {
+  const handleHoldRelease = () => {
     if (!holdingRef.current) return;
+    const heldMs = Date.now() - holdStartMsRef.current;
+    // If user only quick-tapped (<350ms), keep recording open so they can finish speaking!
+    if (heldMs < 350) {
+      holdingRef.current = false;
+      holdModeRef.current = false;
+      return;
+    }
     holdingRef.current = false;
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
       } catch {}
     }
-    // Fallback in case onend is delayed after release
     setTimeout(() => {
       const text = capturedTranscriptRef.current.trim();
       if (text && !alreadySentRef.current) {
@@ -678,7 +702,7 @@ export function NexvoraAiAssistant() {
         setLiveTranscript("");
         sendMessageRef.current(text);
       }
-    }, 280);
+    }, 320);
   };
 
   const toggleVoiceInput = () => {
@@ -1170,6 +1194,20 @@ export function NexvoraAiAssistant() {
               </div>
             )}
 
+            {/* Mic Status Notice */}
+            {micStatus && !isListening && (
+              <div className="px-4 py-1 bg-amber-500/20 border-t border-amber-400/40 text-[10.5px] font-mono text-amber-100 flex items-center justify-between">
+                <span>🎙️ {micStatus}</span>
+                <button
+                  type="button"
+                  onClick={() => setMicStatus(null)}
+                  className="text-amber-200 hover:text-white ml-2"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
             {/* Stop Speaking Bar */}
             {isSpeaking && (
               <div className="px-4 py-1.5 bg-[#00A3FF]/15 border-t border-[#00A3FF]/25 flex items-center justify-between text-[11px] text-sky-200">
@@ -1211,34 +1249,44 @@ export function NexvoraAiAssistant() {
             >
               <button
                 type="button"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  try {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                  } catch {}
-                  startVoiceRecording(true);
+                onMouseDown={() => {
+                  if (isListening) {
+                    toggleVoiceInput();
+                  } else {
+                    startVoiceRecording(true);
+                  }
                 }}
-                onPointerUp={(e) => {
+                onMouseUp={() => handleHoldRelease()}
+                onTouchStart={(e) => {
                   e.preventDefault();
-                  stopHoldRecordingAndSend();
+                  if (isListening) {
+                    toggleVoiceInput();
+                  } else {
+                    startVoiceRecording(true);
+                  }
                 }}
-                onPointerCancel={() => stopHoldRecordingAndSend()}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  handleHoldRelease();
+                }}
                 onContextMenu={(e) => e.preventDefault()}
-                title={
+                title="Hold to record voice & release to send (or tap to speak)"
+                className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 shrink-0 transition border select-none touch-none text-[11px] font-semibold ${
                   isListening
-                    ? "Release to send voice message"
-                    : "Hold to record voice, release to send"
-                }
-                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition border select-none touch-none ${
-                  isListening
-                    ? "bg-red-500/45 border-red-400 text-white scale-110 shadow-[0_0_20px_rgba(239,68,68,0.7)] animate-pulse"
-                    : "bg-[#041A3B]/55 border-[#00E5FF]/35 text-cyan-200 hover:bg-[#00C8FF]/35 hover:border-[#00E5FF]"
+                    ? "bg-red-500/55 border-red-300 text-white scale-105 shadow-[0_0_20px_rgba(239,68,68,0.75)] animate-pulse"
+                    : "bg-[#041A3B]/70 border-[#00E5FF]/50 text-cyan-100 hover:bg-[#00C8FF]/35 hover:border-[#00E5FF]"
                 }`}
               >
                 {isListening ? (
-                  <MicOff className="w-4 h-4" />
+                  <>
+                    <MicOff className="w-3.5 h-3.5" />
+                    <span>{lang === "hi" ? "भेजें" : "Release"}</span>
+                  </>
                 ) : (
-                  <Mic className="w-4 h-4" />
+                  <>
+                    <Mic className="w-3.5 h-3.5 text-[#00E5FF]" />
+                    <span>{lang === "hi" ? "बोलें" : "Hold"}</span>
+                  </>
                 )}
               </button>
 
