@@ -75,21 +75,31 @@ function cleanSpeechText(raw: string): string {
 }
 
 interface SpeechRecognitionEventLike {
+  resultIndex?: number;
   results: {
+    length: number;
     [index: number]: {
+      isFinal?: boolean;
       [index: number]: { transcript: string };
     };
   };
 }
 
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
+  onstart?: (() => void) | null;
   onresult: ((e: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
 }
 
@@ -115,8 +125,10 @@ export function NexvoraAiAssistant() {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [liveTalk, setLiveTalk] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState("");
   const liveTalkRef = useRef(false);
   const startListeningRef = useRef<() => void>(() => {});
+  const sendMessageRef = useRef<(t: string) => void>(() => {});
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -422,12 +434,17 @@ export function NexvoraAiAssistant() {
     [lang, loading, messages, speakText, stopSpeaking, voiceEnabled]
   );
 
+  sendMessageRef.current = (txt: string) => {
+    void sendMessage(txt);
+  };
+
   const toggleVoiceInput = () => {
     if (isListening && recognitionRef.current) {
       try {
         recognitionRef.current.stop();
       } catch {}
       setIsListening(false);
+      setLiveTranscript("");
       setRobotState("idle");
       return;
     }
@@ -446,39 +463,92 @@ export function NexvoraAiAssistant() {
           role: "assistant",
           text:
             lang === "hi"
-              ? "आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता। कृपया नीचे टाइप करें।"
-              : "Voice recognition is not supported in this browser. Please type your question below.",
+              ? "आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता। कृपया Chrome या Edge का उपयोग करें या नीचे टाइप करें।"
+              : "Voice recognition works best in Chrome or Edge. Please try in Chrome/Edge or type your question below.",
         },
       ]);
       return;
     }
 
     stopSpeaking();
+    let capturedText = "";
+    let alreadySent = false;
+
     const recognition = new Rec();
     recognition.lang = lang === "hi" ? "hi-IN" : "en-IN";
-    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
+    recognition.onstart = () => {
+      setIsListening(true);
+      setLiveTranscript("");
+      setRobotState("listening");
+    };
+
     recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || "";
-      setIsListening(false);
-      if (transcript.trim()) {
-        sendMessage(transcript.trim());
-      } else {
-        setRobotState("idle");
+      let full = "";
+      let isFinalResult = false;
+      for (let i = 0; i < event.results.length; i++) {
+        const resItem = event.results[i];
+        const part = resItem?.[0]?.transcript || "";
+        full += part;
+        if (resItem?.isFinal) isFinalResult = true;
+      }
+      capturedText = full.trim();
+      setLiveTranscript(capturedText);
+      setInput(capturedText);
+
+      if (isFinalResult && capturedText && !alreadySent) {
+        alreadySent = true;
+        setIsListening(false);
+        setLiveTranscript("");
+        try {
+          recognition.stop();
+        } catch {}
+        sendMessageRef.current(capturedText);
       }
     };
-    recognition.onerror = () => {
+
+    recognition.onerror = (ev) => {
       setIsListening(false);
-      setRobotState("error");
-      setTimeout(() => setRobotState("idle"), 1800);
+      setLiveTranscript("");
+      const code = ev?.error || "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        setLiveTalk(false);
+        liveTalkRef.current = false;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `mic-perm-${Date.now()}`,
+            role: "assistant",
+            text:
+              lang === "hi"
+                ? "माइक्रोफ़ोन की अनुमति बंद है। कृपया ब्राउज़र के एड्रेस बार में माइक (Microphone) Allow करें और दोबारा बोलें।"
+                : "Microphone permission is blocked. Please click the lock/mic icon in your browser address bar, allow Microphone access, and tap the mic again.",
+          },
+        ]);
+        setRobotState("error");
+      } else if (code === "no-speech") {
+        setRobotState("idle");
+      } else if (code !== "aborted") {
+        setRobotState("error");
+        setTimeout(() => setRobotState("idle"), 1800);
+      }
     };
+
     recognition.onend = () => {
       setIsListening(false);
+      setLiveTranscript("");
+      if (capturedText && !alreadySent) {
+        alreadySent = true;
+        sendMessageRef.current(capturedText);
+      }
     };
 
     recognitionRef.current = recognition;
     setIsListening(true);
+    setLiveTranscript("");
     setRobotState("listening");
     try {
       recognition.start();
@@ -860,6 +930,27 @@ export function NexvoraAiAssistant() {
                 </div>
               )}
             </div>
+
+            {/* Live Listening Indicator Bar */}
+            {isListening && (
+              <div className="px-4 py-1.5 bg-cyan-500/20 border-t border-[#00E5FF]/40 flex items-center justify-between gap-2 text-[11px] text-cyan-100">
+                <span className="font-mono truncate">
+                  🎙️{" "}
+                  {liveTranscript
+                    ? `"${liveTranscript}"`
+                    : lang === "hi"
+                    ? "सुन रही हूँ... अब बोलिए!"
+                    : "Listening... Speak now!"}
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  className="shrink-0 px-2.5 py-0.5 rounded-full bg-red-500/30 border border-red-400/50 text-red-100 font-semibold"
+                >
+                  Stop
+                </button>
+              </div>
+            )}
 
             {/* Stop Speaking Bar */}
             {isSpeaking && (
