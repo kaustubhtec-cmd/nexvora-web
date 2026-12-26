@@ -68,7 +68,11 @@ export async function POST(req: NextRequest) {
           Accept: "audio/mpeg",
         },
         body: JSON.stringify({
-          text: text.trim(),
+          text: text
+            .trim()
+            .replace(/NEXVORA\.WEB/gi, "Nex-vora Web")
+            .replace(/NEXVORA\s+AI/gi, "Nex-vora A I")
+            .replace(/\bNEXVORA\b/gi, "Nex-vora"),
           model_id: "eleven_multilingual_v2",
           voice_settings: {
             stability: 0.62,
