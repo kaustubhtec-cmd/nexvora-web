@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   generateGroundedNexvoraReply,
   NEXVORA_SYSTEM_PROMPT,
+  type NexvoraLang,
 } from "@/lib/nexvora-ai-knowledge";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,15 @@ export async function OPTIONS() {
 async function queryExternalLlm(
   message: string,
   history: { role: string; text: string }[],
-  lang: "en" | "hi"
+  lang: NexvoraLang
 ): Promise<string | null> {
+  const langInstruction =
+    lang === "hi"
+      ? "[Respond in clear, natural Hindi (Devanagari)] "
+      : lang === "hinglish"
+      ? "[Respond in clear, natural Indian Hinglish (Hindi + English mix in Roman script)] "
+      : "[Respond in clear, natural English] ";
+
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
     try {
@@ -35,14 +43,7 @@ async function queryExternalLlm(
         })),
         {
           role: "user",
-          parts: [
-            {
-              text:
-                lang === "hi"
-                  ? `[Respond in Hindi/Hinglish] ${message}`
-                  : message,
-            },
-          ],
+          parts: [{ text: `${langInstruction}${message}` }],
         },
       ];
       const res = await fetch(
@@ -94,10 +95,7 @@ async function queryExternalLlm(
             })),
             {
               role: "user",
-              content:
-                lang === "hi"
-                  ? `[Respond in Hindi/Hinglish] ${message}`
-                  : message,
+              content: `${langInstruction}${message}`,
             },
           ],
         }),
@@ -136,7 +134,12 @@ export async function POST(req: NextRequest) {
       .replace(/[<>]/g, "")
       .trim()
       .slice(0, 800);
-    const lang: "en" | "hi" = body.lang === "hi" ? "hi" : "en";
+    const lang: NexvoraLang =
+      body.lang === "hi"
+        ? "hi"
+        : body.lang === "hinglish"
+        ? "hinglish"
+        : "en";
     const siteContext: "nexvora-web" | "portfolio" =
       body.site === "portfolio" ? "portfolio" : "nexvora-web";
     const history = Array.isArray(body.history)

@@ -31,10 +31,13 @@ interface ChatMessage {
 }
 
 const WELCOME_EN =
-  "Hey! I'm NEXVORA AI. Welcome to NEXVORA.WEB & Kaustubh's portfolio. I'm here to help you explore his work, skills, projects and Web NEXVORA. What would you like to know?";
+  "Hey! I'm NEXVORA AI. Welcome to NEXVORA Web and Kaustubh's portfolio. I'm here to help you explore his work, skills, projects, and services. What would you like to know?";
 
 const WELCOME_HI =
-  "नमस्ते! मैं NEXVORA AI हूँ — Kaustubh के पोर्टफोलियो और NEXVORA.WEB का आधिकारिक AI असिस्टेंट। आप मुझसे उनके प्रोजेक्ट्स, स्किल्स, सेवाओं या नई वेबसाइट बनवाने के बारे में पूछ सकते हैं!";
+  "नमस्ते! मैं नेक्सवोरा एआई हूँ — कौस्तुभ के पोर्टफोलियो और नेक्सवोरा वेब की आधिकारिक एआई असिस्टेंट। आप मुझसे उनके प्रोजेक्ट्स, स्किल्स, सेवाओं या नई वेबसाइट बनवाने के बारे में कुछ भी पूछ सकते हैं!";
+
+const WELCOME_HINGLISH =
+  "Hey! Main NEXVORA AI hoon — Kaustubh aur NEXVORA Web ki official AI assistant. Aap mujhse unke live projects, skills, services, ya apni new website banwane ke baare mein kuch bhi pooch sakte hain!";
 
 const QUICK_PROMPTS_EN = [
   "Who is Kaustubh?",
@@ -44,11 +47,31 @@ const QUICK_PROMPTS_EN = [
 ];
 
 const QUICK_PROMPTS_HI = [
-  "Kaustubh कौन हैं?",
+  "कौस्तुभ कौन हैं?",
   "लाइव प्रोजेक्ट्स दिखाओ",
   "वेबसाइट पैकेज प्राइस?",
   "संपर्क कैसे करें?",
 ];
+
+const QUICK_PROMPTS_HINGLISH = [
+  "Kaustubh kaun hain?",
+  "Live websites dikhao",
+  "Website pricing kya hai?",
+  "Project kaise start karein?",
+];
+
+type LangMode = "en" | "hinglish" | "hi";
+
+function cleanSpeechText(raw: string): string {
+  return raw
+    .replace(/NEXVORA\.WEB/gi, "Nexvora Web")
+    .replace(/UI\s*\/\s*UX/gi, "U I and U X")
+    .replace(/₹1,00,000/g, "1 lakh rupees")
+    .replace(/₹([0-9,]+)/g, "$1 rupees")
+    .replace(/[•↗*#`_]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 interface SpeechRecognitionEventLike {
   results: {
@@ -74,8 +97,19 @@ export function NexvoraAiAssistant() {
   const [minimized, setMinimized] = useState(false);
   const [beamBurst, setBeamBurst] = useState(false);
   const hasGreetedRef = useRef(false);
-  const [lang, setLang] = useState<"en" | "hi">("en");
+  const [lang, setLang] = useState<LangMode>("en");
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const loadVoices = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list.length) voicesRef.current = list;
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }, []);
   const [robotState, setRobotState] = useState<RobotState>("idle");
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -173,16 +207,16 @@ export function NexvoraAiAssistant() {
   }, []);
 
   const speakText = useCallback(
-    async (text: string, targetLang: "en" | "hi") => {
+    async (text: string, targetLang: LangMode) => {
       if (!voiceEnabled || typeof window === "undefined") {
         return;
       }
-      const clean = text.replace(/[•↗*#`_]/g, " ").replace(/\s+/g, " ").trim();
+      const clean = cleanSpeechText(text);
       if (!clean) return;
 
       stopSpeaking();
 
-      // 1. Try ElevenLabs Neural Voice Pack (/api/nexvora-ai/voice)
+      // 1. Try ElevenLabs Neural Voice Pack (/api/nexvora-ai/voice — supports EN / Hindi / Hinglish)
       try {
         const res = await fetch("/api/nexvora-ai/voice", {
           method: "POST",
@@ -219,22 +253,24 @@ export function NexvoraAiAssistant() {
           return;
         }
       } catch {
-        // Gracefully fall back to browser speech synthesis below
+        // Gracefully fall back to browser neural female voice below
       }
 
-      // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice (English / Hindi)
+      // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice (English / Hindi / Hinglish)
       if (!("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = targetLang === "hi" ? "hi-IN" : "en-IN";
-        utter.rate = 0.99;
-        utter.pitch = 1.08;
+        utter.rate = targetLang === "hi" ? 0.95 : targetLang === "hinglish" ? 0.97 : 0.99;
+        utter.pitch = targetLang === "hi" ? 1.05 : 1.08;
 
         const pickFemaleVoice = (voices: SpeechSynthesisVoice[]) => {
           const priorityPatterns =
             targetLang === "hi"
-              ? [/swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+              ? [/swara.*natural/i, /swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+              : targetLang === "hinglish"
+              ? [/neerja.*natural/i, /neerja/i, /swara.*natural/i, /heera/i, /aria.*natural/i, /google uk english female/i, /samantha/i, /zira/i, /female/i]
               : [
                   /aria.*natural/i,
                   /jenny.*natural/i,
@@ -260,7 +296,9 @@ export function NexvoraAiAssistant() {
           );
         };
 
-        const voices = window.speechSynthesis.getVoices();
+        const voices = voicesRef.current.length
+          ? voicesRef.current
+          : window.speechSynthesis.getVoices();
         const preferred = pickFemaleVoice(voices);
         if (preferred) utter.voice = preferred;
 
@@ -435,18 +473,30 @@ export function NexvoraAiAssistant() {
     }
   };
 
+  const getWelcomeForLang = (mode: LangMode) =>
+    mode === "hi"
+      ? WELCOME_HI
+      : mode === "hinglish"
+      ? WELCOME_HINGLISH
+      : WELCOME_EN;
+
   const handleToggleLanguage = () => {
-    const next = lang === "en" ? "hi" : "en";
+    const next: LangMode =
+      lang === "en" ? "hinglish" : lang === "hinglish" ? "hi" : "en";
     setLang(next);
     stopSpeaking();
+    const greeting = getWelcomeForLang(next);
     setMessages((prev) => [
       ...prev,
       {
         id: `lang-${Date.now()}`,
         role: "assistant",
-        text: next === "hi" ? WELCOME_HI : WELCOME_EN,
+        text: greeting,
       },
     ]);
+    if (voiceEnabled) {
+      speakText(greeting, next);
+    }
   };
 
   const handleActionClick = (action: ActionLink) => {
@@ -511,11 +561,11 @@ export function NexvoraAiAssistant() {
                 <button
                   type="button"
                   onClick={handleToggleLanguage}
-                  title="Switch English / Hindi"
+                  title="Switch English / Hinglish / Hindi"
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-[#00A3FF]/30 border border-white/15 text-[10px] font-mono font-semibold text-sky-100 transition"
                 >
                   <Globe className="w-3 h-3 text-[#00D4FF]" />
-                  {lang === "en" ? "EN" : "हिंदी"}
+                  {lang === "en" ? "EN" : lang === "hinglish" ? "Hinglish" : "हिंदी"}
                 </button>
                 <button
                   type="button"
@@ -742,7 +792,12 @@ export function NexvoraAiAssistant() {
 
             {/* Quick Prompt Chips (Transparent HUD) */}
             <div className="px-3.5 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto border-t border-[#00E5FF]/20 bg-[#031024]/25 shrink-0">
-              {(lang === "hi" ? QUICK_PROMPTS_HI : QUICK_PROMPTS_EN).map(
+              {(lang === "hi"
+                ? QUICK_PROMPTS_HI
+                : lang === "hinglish"
+                ? QUICK_PROMPTS_HINGLISH
+                : QUICK_PROMPTS_EN
+              ).map(
                 (prompt) => (
                   <button
                     key={prompt}
@@ -787,7 +842,9 @@ export function NexvoraAiAssistant() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
                   lang === "hi"
-                    ? "Kaustubh या NEXVORA.WEB के बारे में पूछें..."
+                    ? "कौस्तुभ या नेक्सवोरा वेब के बारे में पूछें..."
+                    : lang === "hinglish"
+                    ? "Kaustubh ya NEXVORA Web ke baare mein poochein..."
                     : "Ask about Kaustubh, projects, or NEXVORA..."
                 }
                 className="flex-1 bg-[#041A3B]/50 border border-[#00E5FF]/35 rounded-full px-4 py-2.5 text-xs text-white placeholder:text-cyan-100/65 focus:outline-none focus:border-[#00E5FF] focus:bg-[#041A3B]/70"
@@ -819,7 +876,7 @@ export function NexvoraAiAssistant() {
             if (!hasGreetedRef.current && voiceEnabled) {
               hasGreetedRef.current = true;
               setTimeout(() => {
-                speakText(lang === "hi" ? WELCOME_HI : WELCOME_EN, lang);
+                speakText(getWelcomeForLang(lang), lang);
               }, 340);
             }
           } else {
