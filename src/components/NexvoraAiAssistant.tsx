@@ -127,6 +127,10 @@ export function NexvoraAiAssistant() {
   const [liveTalk, setLiveTalk] = useState(false);
   const [liveTranscript, setLiveTranscript] = useState("");
   const liveTalkRef = useRef(false);
+  const holdModeRef = useRef(false);
+  const holdingRef = useRef(false);
+  const capturedTranscriptRef = useRef("");
+  const alreadySentRef = useRef(false);
   const startListeningRef = useRef<() => void>(() => {});
   const sendMessageRef = useRef<(t: string) => void>(() => {});
   const [loading, setLoading] = useState(false);
@@ -438,17 +442,8 @@ export function NexvoraAiAssistant() {
     void sendMessage(txt);
   };
 
-  const toggleVoiceInput = () => {
-    if (isListening && recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-      setIsListening(false);
-      setLiveTranscript("");
-      setRobotState("idle");
-      return;
-    }
-
+  const startVoiceRecording = (isHoldToTalk: boolean) => {
+    if (isListening) return;
     if (typeof window === "undefined") return;
     const win = window as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionLike;
@@ -471,12 +466,14 @@ export function NexvoraAiAssistant() {
     }
 
     stopSpeaking();
-    let capturedText = "";
-    let alreadySent = false;
+    holdModeRef.current = isHoldToTalk;
+    holdingRef.current = isHoldToTalk;
+    capturedTranscriptRef.current = "";
+    alreadySentRef.current = false;
 
     const recognition = new Rec();
     recognition.lang = lang === "hi" ? "hi-IN" : "en-IN";
-    recognition.continuous = false;
+    recognition.continuous = isHoldToTalk;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
@@ -495,24 +492,27 @@ export function NexvoraAiAssistant() {
         full += part;
         if (resItem?.isFinal) isFinalResult = true;
       }
-      capturedText = full.trim();
-      setLiveTranscript(capturedText);
-      setInput(capturedText);
+      const trimmed = full.trim();
+      capturedTranscriptRef.current = trimmed;
+      setLiveTranscript(trimmed);
+      setInput(trimmed);
 
-      if (isFinalResult && capturedText && !alreadySent) {
-        alreadySent = true;
+      // In Hold-to-Talk mode, wait until the user releases the mic button!
+      if (!holdModeRef.current && isFinalResult && trimmed && !alreadySentRef.current) {
+        alreadySentRef.current = true;
         setIsListening(false);
         setLiveTranscript("");
         try {
           recognition.stop();
         } catch {}
-        sendMessageRef.current(capturedText);
+        sendMessageRef.current(trimmed);
       }
     };
 
     recognition.onerror = (ev) => {
       setIsListening(false);
       setLiveTranscript("");
+      holdingRef.current = false;
       const code = ev?.error || "";
       if (code === "not-allowed" || code === "service-not-allowed") {
         setLiveTalk(false);
@@ -525,7 +525,7 @@ export function NexvoraAiAssistant() {
             text:
               lang === "hi"
                 ? "माइक्रोफ़ोन की अनुमति बंद है। कृपया ब्राउज़र के एड्रेस बार में माइक (Microphone) Allow करें और दोबारा बोलें।"
-                : "Microphone permission is blocked. Please click the lock/mic icon in your browser address bar, allow Microphone access, and tap the mic again.",
+                : "Microphone permission is blocked. Please click the lock/mic icon in your browser address bar, allow Microphone access, and hold the mic button to speak.",
           },
         ]);
         setRobotState("error");
@@ -540,9 +540,13 @@ export function NexvoraAiAssistant() {
     recognition.onend = () => {
       setIsListening(false);
       setLiveTranscript("");
-      if (capturedText && !alreadySent) {
-        alreadySent = true;
-        sendMessageRef.current(capturedText);
+      const text = capturedTranscriptRef.current.trim();
+      if (text && !alreadySentRef.current) {
+        alreadySentRef.current = true;
+        capturedTranscriptRef.current = "";
+        sendMessageRef.current(text);
+      } else {
+        setRobotState("idle");
       }
     };
 
@@ -554,13 +558,49 @@ export function NexvoraAiAssistant() {
       recognition.start();
     } catch {
       setIsListening(false);
+      holdingRef.current = false;
       setRobotState("idle");
     }
   };
 
+  const stopHoldRecordingAndSend = () => {
+    if (!holdingRef.current) return;
+    holdingRef.current = false;
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {}
+    }
+    // Fallback in case onend is delayed after release
+    setTimeout(() => {
+      const text = capturedTranscriptRef.current.trim();
+      if (text && !alreadySentRef.current) {
+        alreadySentRef.current = true;
+        capturedTranscriptRef.current = "";
+        setIsListening(false);
+        setLiveTranscript("");
+        sendMessageRef.current(text);
+      }
+    }, 280);
+  };
+
+  const toggleVoiceInput = () => {
+    if (isListening && recognitionRef.current) {
+      holdingRef.current = false;
+      try {
+        recognitionRef.current.stop();
+      } catch {}
+      setIsListening(false);
+      setLiveTranscript("");
+      setRobotState("idle");
+      return;
+    }
+    startVoiceRecording(false);
+  };
+
   startListeningRef.current = () => {
     if (!isListening && liveTalkRef.current) {
-      toggleVoiceInput();
+      startVoiceRecording(false);
     }
   };
 
@@ -931,13 +971,17 @@ export function NexvoraAiAssistant() {
               )}
             </div>
 
-            {/* Live Listening Indicator Bar */}
+            {/* Live Recording / Listening Indicator Bar */}
             {isListening && (
-              <div className="px-4 py-1.5 bg-cyan-500/20 border-t border-[#00E5FF]/40 flex items-center justify-between gap-2 text-[11px] text-cyan-100">
+              <div className="px-4 py-1.5 bg-red-500/20 border-t border-red-400/50 flex items-center justify-between gap-2 text-[11px] text-cyan-50">
                 <span className="font-mono truncate">
-                  🎙️{" "}
+                  🔴{" "}
                   {liveTranscript
                     ? `"${liveTranscript}"`
+                    : holdModeRef.current
+                    ? lang === "hi"
+                      ? "रिकॉर्ड हो रहा है... भेजने के लिए छोड़ें!"
+                      : "Recording... Release mic to send!"
                     : lang === "hi"
                     ? "सुन रही हूँ... अब बोलिए!"
                     : "Listening... Speak now!"}
@@ -945,7 +989,7 @@ export function NexvoraAiAssistant() {
                 <button
                   type="button"
                   onClick={toggleVoiceInput}
-                  className="shrink-0 px-2.5 py-0.5 rounded-full bg-red-500/30 border border-red-400/50 text-red-100 font-semibold"
+                  className="shrink-0 px-2.5 py-0.5 rounded-full bg-red-500/35 border border-red-400/60 text-red-100 font-semibold"
                 >
                   Stop
                 </button>
@@ -993,11 +1037,27 @@ export function NexvoraAiAssistant() {
             >
               <button
                 type="button"
-                onClick={toggleVoiceInput}
-                title={isListening ? "Stop Listening" : "Speak to NEXVORA AI"}
-                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition border ${
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {}
+                  startVoiceRecording(true);
+                }}
+                onPointerUp={(e) => {
+                  e.preventDefault();
+                  stopHoldRecordingAndSend();
+                }}
+                onPointerCancel={() => stopHoldRecordingAndSend()}
+                onContextMenu={(e) => e.preventDefault()}
+                title={
                   isListening
-                    ? "bg-red-500/35 border-red-400 text-red-100 animate-pulse"
+                    ? "Release to send voice message"
+                    : "Hold to record voice, release to send"
+                }
+                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition border select-none touch-none ${
+                  isListening
+                    ? "bg-red-500/45 border-red-400 text-white scale-110 shadow-[0_0_20px_rgba(239,68,68,0.7)] animate-pulse"
                     : "bg-[#041A3B]/55 border-[#00E5FF]/35 text-cyan-200 hover:bg-[#00C8FF]/35 hover:border-[#00E5FF]"
                 }`}
               >
