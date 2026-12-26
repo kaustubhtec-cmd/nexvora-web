@@ -630,6 +630,21 @@ export function NexvoraAiAssistant() {
       setRobotState("thinking");
 
       try {
+        const now = new Date();
+        const clientTimezone =
+          Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
+        const clientTime = now.toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        });
+        const clientDate = now.toLocaleDateString("en-IN", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+
         const res = await fetch("/api/nexvora-ai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -637,6 +652,9 @@ export function NexvoraAiAssistant() {
             message: trimmed,
             lang,
             site: "nexvora-web",
+            clientTime,
+            clientDate,
+            clientTimezone,
             history: messages.slice(-6).map((m) => ({
               role: m.role,
               text: m.text,
@@ -824,33 +842,6 @@ export function NexvoraAiAssistant() {
       setMicStatus("Tap again to start mic");
       setRobotState("idle");
     }
-  };
-
-  const handleHoldRelease = () => {
-    if (!holdingRef.current) return;
-    const heldMs = Date.now() - holdStartMsRef.current;
-    // If user only quick-tapped (<350ms), keep recording open so they can finish speaking!
-    if (heldMs < 350) {
-      holdingRef.current = false;
-      holdModeRef.current = false;
-      return;
-    }
-    holdingRef.current = false;
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-    }
-    setTimeout(() => {
-      const text = capturedTranscriptRef.current.trim();
-      if (text && !alreadySentRef.current) {
-        alreadySentRef.current = true;
-        capturedTranscriptRef.current = "";
-        setIsListening(false);
-        setLiveTranscript("");
-        sendMessageRef.current(text);
-      }
-    }, 320);
   };
 
   const toggleVoiceInput = () => {
@@ -1467,44 +1458,22 @@ export function NexvoraAiAssistant() {
             >
               <button
                 type="button"
-                onMouseDown={() => {
-                  if (isListening) {
-                    toggleVoiceInput();
-                  } else {
-                    startVoiceRecording(true);
-                  }
-                }}
-                onMouseUp={() => handleHoldRelease()}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  if (isListening) {
-                    toggleVoiceInput();
-                  } else {
-                    startVoiceRecording(true);
-                  }
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  handleHoldRelease();
-                }}
-                onContextMenu={(e) => e.preventDefault()}
-                title="Hold to record voice & release to send (or tap to speak)"
-                className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 shrink-0 transition border select-none touch-none text-[11px] font-semibold ${
+                onClick={toggleVoiceInput}
+                title={
                   isListening
-                    ? "bg-red-500/55 border-red-300 text-white scale-105 shadow-[0_0_20px_rgba(239,68,68,0.75)] animate-pulse"
+                    ? "Listening... click to stop"
+                    : "Click and speak — NEXVORA AI analyzes automatically"
+                }
+                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition border ${
+                  isListening
+                    ? "bg-red-500/55 border-red-300 text-white scale-110 shadow-[0_0_20px_rgba(239,68,68,0.75)] animate-pulse"
                     : "bg-[#041A3B]/70 border-[#00E5FF]/50 text-cyan-100 hover:bg-[#00C8FF]/35 hover:border-[#00E5FF]"
                 }`}
               >
                 {isListening ? (
-                  <>
-                    <MicOff className="w-3.5 h-3.5" />
-                    <span>{lang === "hi" ? "भेजें" : "Release"}</span>
-                  </>
+                  <MicOff className="w-4 h-4" />
                 ) : (
-                  <>
-                    <Mic className="w-3.5 h-3.5 text-[#00E5FF]" />
-                    <span>{lang === "hi" ? "बोलें" : "Hold"}</span>
-                  </>
+                  <Mic className="w-4 h-4 text-[#00E5FF]" />
                 )}
               </button>
 
